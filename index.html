@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Presidents by Period</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Zilla+Slab:wght@500;600;700&family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one scrolling ledger of presidencies drawn to scale (18px per year), a dossier for the selected president below, and a quiz tab. */
+:root {
+  --bg: #eef1f6;
+  --surface: #ffffff;
+  --surface-2: #f6f8fb;
+  --ink: #15203a;
+  --muted: #5b6579;
+  --line: #d6dce7;
+  --accent: #22408f;
+  --accent-soft: #e3e9f7;
+  --good: #1f7a4d;
+  --good-soft: #def2e7;
+  --bad: #b3261e;
+  --bad-soft: #fbe3e1;
+  --p-none: #77808f;
+  --p-fed: #b07a12;
+  --p-dr: #2a8a7e;
+  --p-dem: #2a64b0;
+  --p-whig: #7a4f9e;
+  --p-rep: #c2322f;
+  --on-party: #ffffff;
+  --font-display: "Zilla Slab", Rockwell, "Roboto Slab", Georgia, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", serif;
+  --font-body: "Source Sans 3", "Segoe UI", system-ui, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1522; --surface: #172033; --surface-2: #1c2740; --ink: #e6ebf5; --muted: #9aa5bb; --line: #2c3954;
+    --accent: #8fb0ff; --accent-soft: #24345a; --good: #6fd19c; --good-soft: #17382a; --bad: #ff8a80; --bad-soft: #3d1f1f;
+    --p-none: #8a93a3; --p-fed: #c9922a; --p-dr: #36a596; --p-dem: #4a83d1; --p-whig: #9671bd; --p-rep: #d64a46; --on-party: #ffffff;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1522; --surface: #172033; --surface-2: #1c2740; --ink: #e6ebf5; --muted: #9aa5bb; --line: #2c3954;
+  --accent: #8fb0ff; --accent-soft: #24345a; --good: #6fd19c; --good-soft: #17382a; --bad: #ff8a80; --bad-soft: #3d1f1f;
+  --p-none: #8a93a3; --p-fed: #c9922a; --p-dr: #36a596; --p-dem: #4a83d1; --p-whig: #9671bd; --p-rep: #d64a46; --on-party: #ffffff;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 24px 48px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px; }
+.wrap > * { min-width: 0; }
+.wrap .wrap { margin: 0; width: 100%; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.15; }
+h1 { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 700; letter-spacing: -0.01em; }
+.sub { color: var(--muted); margin: 6px 0 0; max-width: 62ch; }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible, select:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+header.top { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 16px; }
+.tabs { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.tabs button { border: 0; background: transparent; padding: 8px 18px; border-radius: 7px; font-weight: 600; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--accent); color: var(--surface); }
+
+.controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { border: 1px solid var(--line); background: var(--surface); padding: 4px 10px; border-radius: 999px; font-size: 0.85rem; font-weight: 600; }
+.chip:hover { border-color: var(--accent); color: var(--accent); }
+.toggle { display: inline-flex; align-items: center; gap: 8px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+.toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 0.82rem; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 5px; }
+.legend i { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+
+/* Timeline */
+.scroller { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { .scroller { scroll-behavior: auto; } * { transition: none !important; } }
+.track { position: relative; padding: 0 24px; }
+.row { position: relative; }
+.axis { height: 28px; border-bottom: 1px solid var(--line); }
+.tick { position: absolute; top: 0; bottom: 0; border-left: 1px solid var(--line); font-size: 0.7rem; color: var(--muted); padding: 6px 0 0 4px; font-family: var(--font-mono); }
+.periods { height: 52px; margin-top: 6px; }
+.period { position: absolute; height: 22px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); font-size: 0.72rem; font-weight: 700; padding: 3px 8px; white-space: nowrap; overflow: hidden; letter-spacing: 0.03em; }
+.pres-row { height: 66px; margin-top: 4px; }
+.pres { position: absolute; top: 0; height: 60px; border: 0; border-radius: 5px; color: var(--on-party); padding: 5px 5px 0; text-align: left; overflow: hidden; transition: opacity .15s, transform .15s; display: flex; flex-direction: column; justify-content: space-between; }
+.pres .n { font-family: var(--font-mono); font-size: 0.68rem; opacity: .9; }
+.pres .nm { font-weight: 700; font-size: 13px; line-height: 1.1; white-space: nowrap; padding-bottom: 6px; }
+.pres.small .nm { font-size: 11px; }
+.pres.vertical { justify-content: center; align-items: center; padding: 4px 0; }
+.pres.vertical .nm { writing-mode: vertical-rl; transform: rotate(180deg); font-size: 11px; padding: 0; }
+.pres.vertical.cjk .nm { transform: none; }
+.callouts { height: 18px; }
+.callout { position: absolute; top: 2px; transform: translateX(-50%); border: 0; background: transparent; color: var(--muted); font-size: 0.7rem; font-weight: 700; white-space: nowrap; padding: 0 2px; }
+.callout::before { content: ""; position: absolute; left: 50%; top: -6px; height: 6px; border-left: 1px solid var(--line); }
+.callout:hover { color: var(--accent); }
+.pres:hover { transform: translateY(-2px); }
+.pres.sel { box-shadow: inset 0 0 0 3px var(--ink), inset 0 0 0 5px var(--surface); z-index: 2; }
+.callout.sel { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+.pres.ongoing { background-image: repeating-linear-gradient(135deg, transparent 0 6px, rgba(255,255,255,.18) 6px 12px); }
+.dim .pres.low, .dim .pres.med { opacity: .28; }
+.events { margin-top: 4px; border-top: 2px solid var(--ink); }
+.ev { position: absolute; top: 0; display: flex; align-items: flex-start; }
+.ev::before { content: ""; position: absolute; left: 0; top: 0; width: 1px; height: var(--stem); background: var(--line); }
+.ev .dot { position: absolute; left: -4px; top: -5px; width: 9px; height: 9px; border-radius: 50%; background: var(--ink); }
+.ev button { position: relative; margin-top: var(--stem); margin-left: -4px; border: 1px solid var(--line); background: var(--surface-2); border-radius: 5px; padding: 1px 7px; font-size: 0.76rem; white-space: nowrap; line-height: 1.5; }
+.ev button:hover { border-color: var(--accent); }
+.ev button .y { font-family: var(--font-mono); color: var(--muted); margin-right: 5px; font-size: 0.7rem; }
+.ev.hl button { background: var(--accent); color: var(--surface); border-color: var(--accent); }
+.ev.hl button .y { color: inherit; opacity: .8; }
+.ev.hl::before { background: var(--accent); }
+.ev.pulse button { animation: pulse 1.2s ease 2; }
+@keyframes pulse { 50% { box-shadow: 0 0 0 4px var(--accent-soft); } }
+.hint { font-size: 0.85rem; color: var(--muted); margin: -8px 0 0; }
+
+/* Dossier */
+.dossier { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); overflow: hidden; }
+@media (max-width: 820px) { .dossier { grid-template-columns: 1fr; } }
+.d-main { padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.d-side { padding: 22px 24px; background: var(--surface-2); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+@media (max-width: 820px) { .d-side { border-left: 0; border-top: 1px solid var(--line); } }
+.d-head { display: flex; gap: 16px; align-items: flex-start; }
+.seal { flex: none; width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: var(--on-party); font-family: var(--font-display); font-weight: 700; font-size: 1.5rem; box-shadow: inset 0 0 0 3px rgba(255,255,255,.35); }
+.d-head h2 { font-size: 1.7rem; }
+.meta { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tag { font-size: 0.75rem; font-weight: 700; padding: 2px 8px; border-radius: 4px; background: var(--accent-soft); color: var(--accent); }
+.tag.party { color: var(--on-party); }
+.tag.y-high { background: var(--good-soft); color: var(--good); }
+.tag.y-med { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+.tag.y-low { background: var(--surface-2); color: var(--muted); border: 1px dashed var(--line); }
+.hook { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; color: var(--accent); margin: 0; }
+.facts { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; max-width: 70ch; }
+.trap { border: 1px solid var(--bad); background: var(--bad-soft); border-radius: 8px; padding: 10px 14px; font-size: 0.93rem; }
+.trap b { color: var(--bad); }
+.evlist { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.evlist button { width: 100%; text-align: left; border: 0; background: transparent; padding: 6px 8px; border-radius: 6px; display: grid; grid-template-columns: 3.4em 1fr; gap: 8px; }
+.evlist button:hover { background: var(--surface); }
+.evlist .y { font-family: var(--font-mono); color: var(--muted); font-size: 0.85rem; padding-top: 1px; }
+.evlist .why { display: block; color: var(--muted); font-size: 0.85rem; }
+.nav { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; }
+.btn { border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 7px 14px; font-weight: 600; }
+.btn:hover { border-color: var(--accent); color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--surface); }
+.btn.primary:hover { color: var(--surface); filter: brightness(1.08); }
+.empty { color: var(--muted); font-size: 0.92rem; }
+
+/* Quiz */
+.quiz { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 20px; align-items: start; }
+@media (max-width: 820px) { .quiz { grid-template-columns: 1fr; } }
+.qcard { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 24px; display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.qprompt { font-family: var(--font-display); font-size: clamp(1.35rem, 3vw, 1.8rem); font-weight: 600; margin: 0; }
+.qsub { color: var(--muted); margin: -10px 0 0; }
+.opts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+@media (max-width: 520px) { .opts { grid-template-columns: 1fr; } }
+.opt { text-align: left; border: 1.5px solid var(--line); background: var(--surface-2); border-radius: 10px; padding: 12px 14px; display: flex; gap: 12px; align-items: center; }
+.opt:hover:not(:disabled) { border-color: var(--accent); }
+.opt:disabled { cursor: default; }
+.opt .sw { flex: none; width: 10px; align-self: stretch; border-radius: 3px; }
+.opt .t { font-weight: 700; }
+.opt .s { display: block; font-size: 0.82rem; color: var(--muted); font-family: var(--font-mono); }
+.opt.right { border-color: var(--good); background: var(--good-soft); }
+.opt.wrong { border-color: var(--bad); background: var(--bad-soft); }
+.feedback { border-radius: 10px; padding: 12px 16px; font-size: 0.95rem; }
+.feedback.ok { background: var(--good-soft); }
+.feedback.no { background: var(--bad-soft); }
+.feedback b.res { display: block; font-family: var(--font-display); font-size: 1.1rem; }
+@media (hover: none) { .key-tip { visibility: hidden; } }
+
+/* Search */
+.search { position: relative; flex: 1 1 260px; max-width: 380px; }
+.search input { width: 100%; font: inherit; font-size: 0.95rem; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.search input:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.results { position: absolute; z-index: 20; left: 0; right: 0; top: calc(100% + 4px); margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 10px 28px rgba(10, 20, 40, .18); max-height: 360px; overflow-y: auto; }
+.results button { width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 10px; border-radius: 6px; display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 10px; align-items: center; }
+.results .sw { width: 8px; height: 30px; border-radius: 3px; }
+.results .r-sub { display: block; font-size: 0.78rem; color: var(--muted); }
+.results li[aria-selected="true"] button, .results button:hover { background: var(--accent-soft); }
+.results .none { padding: 10px; color: var(--muted); font-size: 0.9rem; }
+
+/* Events carry their president's party color; pointing at a president lights up their events */
+.ev .dot { background: var(--pc, var(--ink)); }
+.ev button { border-left: 3px solid var(--pc, var(--line)); }
+.ev.peek button { background: color-mix(in srgb, var(--pc) 18%, var(--surface)); border-color: var(--pc); }
+.track.peeking .ev:not(.peek) { opacity: .3; }
+.pres.peek { transform: translateY(-2px); filter: brightness(1.1); }
+
+/* Flashcards */
+.flash { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 22px; align-items: start; }
+@media (max-width: 560px) { .flash { grid-template-columns: 1fr; } .flash-face { max-width: 150px; } }
+.flash-face .qimg { width: 100%; padding: 0; background: transparent; }
+.flash-face .qimg img, .flash-face img { width: 100%; max-height: none; aspect-ratio: 4 / 5; object-fit: cover; object-position: top; border-radius: 10px; border: 3px solid var(--party, var(--line)); display: block; background: var(--surface-2); }
+.flash-body { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.flash-body .meta { margin-top: 0; }
+.flash-grade { display: flex; gap: 10px; flex-wrap: wrap; }
+.btn.small { padding: 4px 10px; font-size: 0.8rem; }
+.save-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 10px; }
+.btn.danger { border-color: var(--bad); color: var(--bad); }
+.qfoot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.side { display: flex; flex-direction: column; gap: 14px; }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 10px; }
+.seg { display: flex; flex-direction: column; gap: 6px; }
+.seg button { text-align: left; border: 1.5px solid var(--line); background: var(--surface-2); border-radius: 8px; padding: 8px 12px; font-weight: 600; font-size: 0.92rem; }
+.seg button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
+.seg button small { display: block; font-weight: 400; color: var(--muted); }
+select { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); width: 100%; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.stats div { background: var(--surface-2); border-radius: 8px; padding: 8px 4px; }
+.stats b { display: block; font-family: var(--font-mono); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.stats span { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.review { font-size: 0.88rem; color: var(--muted); margin: 0; }
+footer { color: var(--muted); font-size: 0.82rem; }
+
+/* Pictures */
+.portrait { flex: none; width: 96px; height: 120px; border-radius: 8px; object-fit: cover; object-position: top; border: 3px solid var(--party, var(--line)); background: var(--surface-2); cursor: zoom-in; padding: 0; }
+.portrait img { width: 100%; height: 100%; object-fit: cover; object-position: top; border-radius: 5px; display: block; }
+.viewer { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.viewer-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+.viewer-head h3 { font-size: 1.1rem; }
+.src { display: flex; flex-direction: column; gap: 6px; }
+.src + .src { border-top: 1px solid var(--line); padding-top: 12px; }
+.src button.pic { border: 0; padding: 0; background: var(--surface-2); border-radius: 6px; cursor: zoom-in; display: block; width: 100%; }
+.src button.pic img { width: 100%; max-height: 260px; object-fit: contain; display: block; border-radius: 6px; }
+.src .type { align-self: flex-start; font-size: 0.68rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; padding: 1px 7px; border-radius: 4px; background: var(--ink); color: var(--surface); }
+.src .ttl { font-weight: 700; line-height: 1.3; }
+.src .cap { font-size: 0.88rem; margin: 0; }
+.src .q { font-size: 0.88rem; margin: 0; padding: 6px 10px; border-left: 3px solid var(--accent); background: var(--accent-soft); border-radius: 0 6px 6px 0; }
+.src .fallback { display: block; padding: 18px 12px; text-align: center; border: 1px dashed var(--line); border-radius: 6px; color: var(--accent); font-weight: 600; font-size: 0.9rem; }
+.src .credit { font-size: 0.72rem; color: var(--muted); margin: 0; word-break: break-word; }
+.src .credit a { color: inherit; }
+.picdot { display: inline-block; font-size: 0.66rem; font-weight: 700; color: var(--accent); margin-left: 4px; }
+.ev button .cam { display: inline-block; width: 7px; height: 7px; border-radius: 2px; background: var(--accent); margin-left: 6px; vertical-align: 1px; }
+.ev.hl button .cam { background: var(--surface); }
+.lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(10, 14, 24, .86); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: calc(16px + env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-right, 0px)) calc(16px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px)); cursor: zoom-out; }
+.lightbox img { max-width: 100%; max-height: 82vh; object-fit: contain; border-radius: 6px; background: #fff; }
+.lightbox p { color: #f1f4fa; margin: 0; max-width: 70ch; text-align: center; font-size: 0.92rem; }
+.qimg { border: 0; padding: 0; background: var(--surface-2); border-radius: 8px; cursor: zoom-in; }
+.qimg img { width: 100%; max-height: 340px; object-fit: contain; display: block; border-radius: 8px; }
+/* Chinese: under the English (block) or beside it (inline) */
+.zh { display: block; font-size: .9em; color: var(--muted); font-weight: 400; margin-top: 2px; font-family: var(--font-body); }
+.hook .zh { color: var(--accent); opacity: .85; font-weight: 600; }
+.qprompt .zh, h2 .zh, h3 .zh { font-weight: 500; }
+.zh-i { color: var(--muted); font-weight: inherit; }
+.label .zh-i, .stats span .zh-i, .label .zh { text-transform: none; letter-spacing: .02em; }
+.tag .zh-i, .tabs .zh-i, .btn .zh-i, .opt .zh-i { color: inherit; opacity: .8; }
+.lb-cap { display: block; }
+.head-right { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.langs { display: inline-flex; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 3px; gap: 3px; }
+.langs button { border: 0; background: transparent; padding: 8px 12px; border-radius: 7px; font-weight: 600; color: var(--muted); min-width: 44px; }
+.langs button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); }
+</style>
+</head>
+<body>
+
+
+<div class="wrap">
+  <header class="top">
+    <div>
+      <div class="label" data-ui="top_label">APUSH · Periods 3–9 · 1789 to today</div>
+      <h1 data-ui="title" data-block="1">Presidents by Period</h1>
+      <p class="sub" data-ui="intro" data-block="1">Every presidency drawn to scale, with the events the exam ties to each one. Click a president or an event to open the dossier, then test yourself in the quiz.</p>
+    </div>
+    <div class="head-right">
+      <div class="langs" id="langSeg" role="group" aria-label="Language / 语言">
+        <button data-lang="en" aria-pressed="false" title="English">EN</button>
+        <button data-lang="both" aria-pressed="true" title="English + 中文">中英</button>
+        <button data-lang="zh" aria-pressed="false" title="中文" lang="zh-Hans">中</button>
+      </div>
+      <div class="tabs" role="tablist">
+        <button role="tab" id="tab-timeline" aria-selected="true" data-ui="tab_timeline">Timeline</button>
+        <button role="tab" id="tab-quiz" aria-selected="false" data-ui="tab_quiz">Quiz</button>
+      </div>
+    </div>
+  </header>
+
+  <section id="view-timeline" class="wrap" style="gap:16px">
+    <div class="controls">
+      <div class="search" role="search">
+        <input id="search" type="search" placeholder="Search a president, event or year…" autocomplete="off" spellcheck="false"
+               aria-label="Search presidents and events" aria-controls="searchResults" aria-expanded="false">
+        <ul id="searchResults" class="results" role="listbox" hidden></ul>
+      </div>
+      <div class="chips" id="periodChips" aria-label="Jump to period"></div>
+      <label class="toggle"><input type="checkbox" id="hyToggle"> <span data-ui="hy">Highlight high-yield only</span></label>
+    </div>
+    <div class="legend" id="legend"></div>
+    <div class="scroller" id="scroller"><div class="track" id="track"></div></div>
+    <p class="hint" data-ui="hint" data-block="1">Scroll sideways to move through time. Bar width is the real length of the term. Each event's color matches its president's party; point at a president to light up their events.</p>
+    <article class="dossier" id="dossier"></article>
+  </section>
+
+  <section id="view-quiz" hidden>
+    <div class="quiz">
+      <div class="qcard" id="qcard"></div>
+      <aside class="side">
+        <div class="panel">
+          <div class="label" data-ui="mode">Mode</div>
+          <div class="seg" id="modeSeg">
+            <button data-mode="who" aria-pressed="true"><span data-ui="m_who">Who was president?</span><small data-ui="m_who_s">Match the event to the president</small></button>
+            <button data-mode="first" aria-pressed="false"><span data-ui="m_first">Which came first?</span><small data-ui="m_first_s">Put two events in order</small></button>
+            <button data-mode="source" aria-pressed="false"><span data-ui="m_source">Name that source</span><small data-ui="m_source_s">Match a cartoon, map or photo to its event</small></button>
+            <button data-mode="flash" aria-pressed="false"><span data-ui="m_flash">Flashcards</span><small data-ui="m_flash_s">Recall each president's hook, facts and exam trap</small></button>
+          </div>
+          <label class="toggle" id="hideNameWrap" hidden><input type="checkbox" id="hideName"> <span data-ui="hide_name">Hide the name (test the face too)</span></label>
+          <label class="label" for="periodSel" data-ui="period">Period</label>
+          <select id="periodSel"></select>
+        </div>
+        <div class="panel">
+          <div class="stats">
+            <div><b id="stScore">0/0</b><span id="stScoreL">Score</span></div>
+            <div><b id="stStreak">0</b><span id="stStreakL">Streak</span></div>
+            <div><b id="stReview">0</b><span id="stReviewL">To review</span></div>
+          </div>
+          <p class="review" id="reviewNote">Missed questions come back a few questions later until you get them right.</p>
+          <div class="save-row">
+            <span class="review" data-ui="saved">Progress is saved in this browser.</span>
+            <button class="btn small" id="resetProgress">Reset progress</button>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <div class="lightbox" id="lightbox" hidden></div>
+  <footer data-ui="footer" data-block="1">Pictures for every president, from Wikimedia Commons; each picture lists its source and license. Prototype for APUSH review. High-yield ratings reflect how often a presidency shows up in AP-style questions, not historical importance.</footer>
+</div>
+
+<script>
+const PARTY = {
+  none: { name: "No party", v: "--p-none" },
+  fed:  { name: "Federalist", v: "--p-fed" },
+  dr:   { name: "Democratic-Republican", v: "--p-dr" },
+  dem:  { name: "Democrat", v: "--p-dem" },
+  whig: { name: "Whig", v: "--p-whig" },
+  rep:  { name: "Republican", v: "--p-rep" }
+};
+const PERIODS = [
+  { n: 3, s: 1754, e: 1800, t: "1754–1800 · Revolution & new nation" },
+  { n: 4, s: 1800, e: 1848, t: "1800–1848 · Democracy & markets" },
+  { n: 5, s: 1844, e: 1877, t: "1844–1877 · Expansion, Civil War, Reconstruction" },
+  { n: 6, s: 1865, e: 1898, t: "1865–1898 · Gilded Age" },
+  { n: 7, s: 1890, e: 1945, t: "1890–1945 · Progressives, depression, world wars" },
+  { n: 8, s: 1945, e: 1980, t: "1945–1980 · Cold War & civil rights" },
+  { n: 9, s: 1980, e: 2026.9, t: "1980–present · Conservatism & globalization" }
+];
+function periodOf(y) { return y < 1801 ? 3 : y < 1844 ? 4 : y < 1878 ? 5 : y < 1898 ? 6 : y < 1946 ? 7 : y < 1981 ? 8 : 9; }
+
+// [presidency #, full name, short name, start, end, party, yield, hook, facts, exam trap]
+const P = [
+ [1,"George Washington","Washington",1789.33,1797.17,"none","high","Set the precedents",["Built the first cabinet, where the Hamilton vs. Jefferson split started the first party system.","Put down the Whiskey Rebellion (1794), proving the new federal government could enforce its laws.","Proclamation of Neutrality (1793) and the Farewell Address: avoid political parties and permanent alliances."],"Washington belonged to no party. The Federalist vs. Democratic-Republican split grew inside his own cabinet."],
+ [2,"John Adams","J. Adams",1797.17,1801.17,"fed","high","XYZ, Quasi-War, crackdown",["XYZ Affair led to the undeclared Quasi-War with France.","Alien and Sedition Acts (1798) provoked the Kentucky and Virginia Resolutions.","Lost the election of 1800: the first peaceful transfer of power between parties."],"The Kentucky and Virginia Resolutions were written by Jefferson and Madison against Adams's Sedition Act."],
+ [3,"Thomas Jefferson","Jefferson",1801.17,1809.17,"dr","high","Small government in theory, Louisiana in practice",["Louisiana Purchase (1803) despite his strict-construction doubts; Lewis and Clark explore it.","Embargo Act (1807) tried to avoid war with Britain and France but wrecked New England trade.","Cut the army, navy and national debt; let the Alien and Sedition Acts expire."],"Marbury v. Madison (1803) happened under Jefferson, but Federalist Chief Justice John Marshall used it to establish judicial review."],
+ [4,"James Madison","Madison",1809.17,1817.17,"dr","high","Father of the Constitution, president of 1812",["War of 1812 over impressment and western expansion, pushed by the War Hawks.","Hartford Convention (1814–15) made the Federalists look disloyal and ended the party.","After the war, signed the Second Bank of the U.S. (1816) and a protective tariff."],null],
+ [5,"James Monroe","Monroe",1817.17,1825.17,"dr","high","Era of Good Feelings",["One-party era after the Federalists collapsed, though sectional tension was rising.","Missouri Compromise (1820): Missouri slave, Maine free, no slavery north of 36°30′.","Monroe Doctrine (1823): the Western Hemisphere is closed to new European colonization."],"The Monroe Doctrine was mostly written by Secretary of State John Quincy Adams, and the U.S. could not enforce it for decades."],
+ [6,"John Quincy Adams","J.Q. Adams",1825.17,1829.17,"dr","med","The Corrupt Bargain",["Won the 1824 election in the House after no candidate had an electoral majority.","Jackson's supporters called Henry Clay's appointment as Secretary of State a corrupt bargain.","Backed Clay's American System and signed the Tariff of 1828 (Tariff of Abominations)."],null],
+ [7,"Andrew Jackson","Jackson",1829.17,1837.17,"dem","high","The common man's president, armed with a veto",["Indian Removal Act (1830); ignored Worcester v. Georgia (1832); led to the Trail of Tears.","Vetoed the recharter of the Second Bank (Bank War) and moved federal money to pet banks.","Nullification Crisis: faced down South Carolina with the Force Bill and a compromise tariff."],"Jackson sided with Georgia on Indian removal, yet rejected South Carolina's claim that a state could nullify federal law."],
+ [8,"Martin Van Buren","Van Buren",1837.17,1841.17,"dem","med","The Panic of 1837",["Panic of 1837 brought a long depression and cost him re-election.","Set up the Independent Treasury to keep federal money out of private banks.","The forced removal of the Cherokee (Trail of Tears, 1838–39) happened on his watch."],null],
+ [9,"William Henry Harrison","W.H. Harrison",1841.17,1841.26,"whig","low","Log cabin campaign, 31 days in office",["Won with the 1840 log cabin and hard cider campaign, the first mass-style Whig campaign.","Died a month after taking office, making John Tyler president."],null],
+ [10,"John Tyler","Tyler",1841.26,1845.17,"whig","med","His Accidency",["First vice president to take over after a president's death.","Vetoed Whig bank bills and was thrown out of his own party.","Pushed Texas annexation, approved by joint resolution days before he left office."],null],
+ [11,"James K. Polk","Polk",1845.17,1849.17,"dem","high","Manifest Destiny in one term",["Oregon Treaty (1846) split Oregon with Britain at the 49th parallel.","Mexican-American War (1846–48) ended with the Mexican Cession (Treaty of Guadalupe Hidalgo).","Wilmot Proviso (1846) tried to ban slavery in the new land and reignited the sectional fight."],"Texas annexation was approved under Tyler. Polk inherited it, along with the border dispute that started the war."],
+ [12,"Zachary Taylor","Taylor",1849.17,1850.52,"whig","low","War hero, short term",["Mexican War general elected as a Whig.","Died in 1850 in the middle of the debate over the Compromise of 1850."],null],
+ [13,"Millard Fillmore","Fillmore",1850.52,1853.17,"whig","med","Signed the Compromise of 1850",["Compromise of 1850: California free, popular sovereignty in Utah and New Mexico, slave trade banned in D.C.","Its stricter Fugitive Slave Act turned many Northerners against slavery (Uncle Tom's Cabin, 1852)."],null],
+ [14,"Franklin Pierce","Pierce",1853.17,1857.17,"dem","med","Kansas-Nebraska",["Kansas-Nebraska Act (1854) repealed the Missouri Compromise line and led to Bleeding Kansas.","Backlash against the act created the Republican Party.","Gadsden Purchase (1853) and the Ostend Manifesto's push to take Cuba."],null],
+ [15,"James Buchanan","Buchanan",1857.17,1861.17,"dem","med","Watched the Union split",["Dred Scott v. Sandford (1857): enslaved people were not citizens and Congress could not ban slavery in territories.","Backed the proslavery Lecompton Constitution for Kansas.","John Brown's raid (1859); Deep South states seceded before he left office."],null],
+ [16,"Abraham Lincoln","Lincoln",1861.17,1865.29,"rep","high","Saved the Union, began emancipation",["His election in 1860 triggered the secession of the Deep South.","Emancipation Proclamation (1863) freed enslaved people in areas in rebellion and turned the war into a fight against slavery.","Homestead Act, Pacific Railway Act and Morrill Land-Grant Act (1862); Ten Percent Plan for lenient Reconstruction."],"The Emancipation Proclamation did not free enslaved people in the loyal border states. The 13th Amendment ended slavery everywhere."],
+ [17,"Andrew Johnson","A. Johnson",1865.29,1869.17,"dem","high","Impeached over Reconstruction",["Presidential Reconstruction pardoned ex-Confederates while Southern states passed Black Codes.","Vetoed the Freedmen's Bureau and Civil Rights bills; Congress passed the Reconstruction Acts (1867) over his veto.","Impeached in 1868 for breaking the Tenure of Office Act and acquitted by one vote. Bought Alaska (1867)."],"Johnson was a Southern Democrat who ran with Lincoln on the 1864 National Union ticket. He was never a Republican."],
+ [18,"Ulysses S. Grant","Grant",1869.17,1877.17,"rep","high","Won the war, lost to scandal",["15th Amendment (1870) and the Enforcement Acts against the Ku Klux Klan.","Scandals such as Crédit Mobilier and the Whiskey Ring.","Panic of 1873 drained Northern support for Reconstruction."],null],
+ [19,"Rutherford B. Hayes","Hayes",1877.17,1881.17,"rep","med","The deal that ended Reconstruction",["Won the disputed election of 1876 through the Compromise of 1877, which pulled federal troops out of the South.","Sent federal troops against the Great Railroad Strike of 1877."],null],
+ [20,"James A. Garfield","Garfield",1881.17,1881.72,"rep","low","Killed by an office seeker",["Assassinated in 1881 by a disappointed office seeker, which built support for civil service reform."],null],
+ [21,"Chester A. Arthur","Arthur",1881.72,1885.17,"rep","med","Spoilsman turned reformer",["Pendleton Civil Service Act (1883): some federal jobs filled by merit exams.","Chinese Exclusion Act (1882): first major law barring immigrants by nationality."],null],
+ [22,"Grover Cleveland","Cleveland",1885.17,1889.17,"dem","med","Two terms, not in a row",["Interstate Commerce Act (1887) created the first federal regulatory agency.","Dawes Act (1887) broke reservations into individual allotments to force assimilation."],null],
+ [23,"Benjamin Harrison","B. Harrison",1889.17,1893.17,"rep","med","Between Cleveland's two terms",["Sherman Antitrust Act (1890), later used more against unions than trusts.","McKinley Tariff (1890) raised rates sharply.","Wounded Knee massacre (1890); the Census Bureau declared the frontier closed (1890)."],null],
+ [24,"Grover Cleveland","Cleveland",1893.17,1897.17,"dem","med","Panic and Pullman",["Panic of 1893 began the worst depression to that point.","Sent federal troops to break the Pullman Strike (1894).","Refused to annex Hawaii after American planters overthrew Queen Liliuokalani."],null],
+ [25,"William McKinley","McKinley",1897.17,1901.70,"rep","high","Gold standard and an overseas empire",["Beat William Jennings Bryan in 1896 (gold standard vs. free silver).","Spanish-American War (1898) brought the Philippines, Puerto Rico and Guam; annexed Hawaii.","Open Door notes (1899) sought equal trade access in China. Assassinated in 1901."],null],
+ [26,"Theodore Roosevelt","T. Roosevelt",1901.70,1909.17,"rep","high","Square Deal, big stick",["Trust-busting (Northern Securities) and the Square Deal for labor, business and consumers.","Meat Inspection Act and Pure Food and Drug Act (1906); conservation of public lands.","Roosevelt Corollary (1904) and the Panama Canal."],"TR split trusts into good and bad ones. He regulated big business; he did not try to destroy it."],
+ [27,"William Howard Taft","Taft",1909.17,1913.17,"rep","med","Dollar diplomacy",["Dollar diplomacy: use investment instead of force in Latin America and Asia.","Brought more antitrust suits than TR (Standard Oil broken up in 1911).","Ballinger-Pinchot fight split the Republicans and led to TR's Bull Moose run in 1912."],null],
+ [28,"Woodrow Wilson","Wilson",1913.17,1921.17,"dem","high","New Freedom, Fourteen Points",["New Freedom: Federal Reserve Act (1913), Clayton Antitrust Act, Federal Trade Commission.","Entered World War I in 1917 after unrestricted submarine warfare and the Zimmermann Telegram.","Fourteen Points and the League of Nations; the Senate rejected the Treaty of Versailles."],"The U.S. never joined the League of Nations, even though Wilson proposed it."],
+ [29,"Warren G. Harding","Harding",1921.17,1923.59,"rep","med","Return to normalcy",["Teapot Dome scandal over leasing federal oil reserves.","Washington Naval Conference (1921–22) limited navies."],null],
+ [30,"Calvin Coolidge","Coolidge",1923.59,1929.17,"rep","med","The business of America is business",["Pro-business policy and tax cuts under Treasury Secretary Mellon.","Immigration Act of 1924 set national-origins quotas aimed at southern and eastern Europeans.","Kellogg-Briand Pact (1928) outlawed war in name only."],null],
+ [31,"Herbert Hoover","Hoover",1929.17,1933.17,"rep","high","The Crash",["Stock market crash (1929) opened the Great Depression.","Favored voluntarism and rugged individualism; Hawley-Smoot Tariff (1930) deepened the slump.","Reconstruction Finance Corporation (1932); the army drove out the Bonus Army."],"Hoover did act (RFC loans, public works), just not enough. Questions often test that nuance."],
+ [32,"Franklin D. Roosevelt","F. Roosevelt",1933.17,1945.28,"dem","high","New Deal and World War II",["New Deal relief, recovery and reform: CCC, AAA, TVA, WPA, Social Security and the Wagner Act (1935).","Court-packing plan (1937) backfired.","Lend-Lease (1941), then war after Pearl Harbor; Executive Order 9066 interned Japanese Americans."],null],
+ [33,"Harry S. Truman","Truman",1945.28,1953.05,"dem","high","Containment begins",["Dropped atomic bombs on Hiroshima and Nagasaki (1945).","Truman Doctrine (1947), Marshall Plan, Berlin Airlift, NATO (1949).","Desegregated the armed forces (1948); Korean War (1950–53), fired MacArthur."],null],
+ [34,"Dwight D. Eisenhower","Eisenhower",1953.05,1961.05,"rep","high","Massive retaliation and interstate highways",["Ended the Korean War; massive retaliation and CIA-backed coups in Iran and Guatemala.","Interstate Highway Act (1956); Sputnik led to NASA and the National Defense Education Act (1958).","Sent troops to protect the Little Rock Nine (1957); warned of the military-industrial complex."],null],
+ [35,"John F. Kennedy","Kennedy",1961.05,1963.89,"dem","high","New Frontier, missile crisis",["Bay of Pigs invasion failed (1961).","Cuban Missile Crisis (1962) brought the U.S. and USSR closest to nuclear war.","Peace Corps and the race to the moon. Assassinated in November 1963."],null],
+ [36,"Lyndon B. Johnson","L. Johnson",1963.89,1969.05,"dem","high","Great Society and Vietnam",["Civil Rights Act (1964) and Voting Rights Act (1965).","Great Society: War on Poverty, Medicare and Medicaid; Immigration Act of 1965 ended national-origins quotas.","Gulf of Tonkin Resolution (1964) led to a huge escalation in Vietnam."],null],
+ [37,"Richard Nixon","Nixon",1969.05,1974.61,"rep","high","Détente and Watergate",["Vietnamization and détente: visit to China (1972) and SALT I with the USSR.","Created the EPA (1970); appealed to the silent majority with a Southern strategy.","Watergate cover-up forced him to resign in 1974."],"A conservative Republican, Nixon still expanded environmental regulation and opened relations with Communist China."],
+ [38,"Gerald Ford","Ford",1974.61,1977.05,"rep","low","Pardoned Nixon",["Became president without winning a national election; pardoned Nixon.","Saigon fell to North Vietnam in 1975."],null],
+ [39,"Jimmy Carter","Carter",1977.05,1981.05,"dem","med","Human rights and malaise",["Camp David Accords (1978) between Egypt and Israel.","Energy crisis and stagflation; the malaise speech.","Iran hostage crisis (1979–81) helped sink his re-election."],null],
+ [40,"Ronald Reagan","Reagan",1981.05,1989.05,"rep","high","Morning in America",["Reaganomics: supply-side tax cuts, deregulation and record deficits.","Rise of the New Right and modern conservatism.","Military buildup, then the INF Treaty (1987) with Gorbachev; Iran-Contra affair."],null],
+ [41,"George H. W. Bush","G.H.W. Bush",1989.05,1993.05,"rep","med","The Cold War ends",["Fall of the Berlin Wall (1989) and collapse of the Soviet Union (1991).","Persian Gulf War (1991) pushed Iraq out of Kuwait.","Broke his no-new-taxes pledge."],null],
+ [42,"Bill Clinton","Clinton",1993.05,2001.05,"dem","med","Third Way Democrat",["Signed NAFTA (1993) and welfare reform (1996).","Balanced budgets by the late 1990s.","Impeached in 1998 and acquitted."],null],
+ [43,"George W. Bush","G.W. Bush",2001.05,2009.05,"rep","med","9/11 and the War on Terror",["9/11 attacks led to the war in Afghanistan, the Patriot Act and Homeland Security.","Iraq War (2003).","2008 financial crisis and bank bailout."],null],
+ [44,"Barack Obama","Obama",2009.05,2017.05,"dem","med","First African American president",["Stimulus package to fight the Great Recession.","Affordable Care Act (2010) expanded health insurance."],null],
+ [45,"Donald Trump","Trump",2017.05,2021.05,"rep","low","America First",["Tax Cuts and Jobs Act (2017) and new tariffs on trading partners.","Impeached twice and acquitted both times."],null],
+ [46,"Joe Biden","Biden",2021.05,2025.05,"dem","low","Pandemic recovery",["American Rescue Plan (2021) during the COVID-19 pandemic.","Infrastructure Investment and Jobs Act (2021); withdrawal from Afghanistan (2021)."],null],
+ [47,"Donald Trump","Trump",2025.05,2026.9,"rep","low","Second non-consecutive term",["Second president, after Cleveland, to serve non-consecutive terms.","Too recent for AP exam questions."],null]
+].map(a => ({ n:a[0], name:a[1], short:a[2], s:a[3], e:a[4], party:a[5], yld:a[6], hook:a[7], facts:a[8], trap:a[9] }));
+P.forEach(p => { p.period = periodOf((p.s + p.e) / 2); });
+
+// [year, event, presidency #, why it matters]
+const E = [
+ [1791,"Bill of Rights",1,"First ten amendments, a promise made to win over Anti-Federalists."],
+ [1791,"First Bank of the U.S.",1,"Hamilton's plan; loose vs. strict construction debate."],
+ [1793,"Neutrality Proclamation",1,"U.S. stays out of the war between Britain and France; the Citizen Genet affair."],
+ [1794,"Whiskey Rebellion",1,"Federal troops showed the new government could enforce its laws."],
+ [1795,"Jay's Treaty",1,"Britain leaves western forts; avoids war but angers Jeffersonians."],
+ [1795,"Treaty of Greenville",1,"After Fallen Timbers, Native nations cede most of Ohio."],
+ [1796,"Farewell Address",1,"Warned against parties and permanent alliances."],
+ [1797,"XYZ Affair",2,"French bribe demand led to the Quasi-War."],
+ [1798,"Alien and Sedition Acts",2,"Limited speech and immigrants; sparked the Kentucky and Virginia Resolutions."],
+ [1800,"Election of 1800",2,"Jefferson defeats Adams: first peaceful transfer of power between parties."],
+ [1803,"Louisiana Purchase",3,"Doubled the country's size."],
+ [1803,"Marbury v. Madison",3,"Established judicial review."],
+ [1807,"Embargo Act",3,"Banned foreign trade; hurt New England."],
+ [1812,"War of 1812",4,"Impressment and western expansion; boosted nationalism."],
+ [1814,"Hartford Convention",4,"Ended the Federalist Party."],
+ [1816,"Second Bank of the U.S.",4,"Part of postwar nationalism."],
+ [1819,"McCulloch v. Maryland",5,"States cannot tax the national bank; implied powers upheld."],
+ [1820,"Missouri Compromise",5,"36°30′ line divided slave and free territory."],
+ [1823,"Monroe Doctrine",5,"Europe stay out of the Western Hemisphere."],
+ [1828,"Tariff of Abominations",6,"High tariff that led to the Nullification Crisis."],
+ [1830,"Indian Removal Act",7,"Forced removal of southeastern nations west of the Mississippi."],
+ [1832,"Bank War veto",7,"Jackson vetoed the Second Bank's recharter."],
+ [1832,"Nullification Crisis",7,"South Carolina tried to void the tariff."],
+ [1837,"Panic of 1837",8,"Depression after Jackson's bank policies."],
+ [1838,"Trail of Tears",8,"Forced Cherokee removal."],
+ [1846,"Mexican-American War",11,"Gained the Mexican Cession."],
+ [1846,"Oregon Treaty",11,"Split Oregon with Britain at the 49th parallel."],
+ [1846,"Wilmot Proviso",11,"Tried to ban slavery in land won from Mexico."],
+ [1850,"Compromise of 1850",13,"California free; stronger Fugitive Slave Act."],
+ [1854,"Kansas-Nebraska Act",14,"Popular sovereignty; led to Bleeding Kansas."],
+ [1857,"Dred Scott decision",15,"Congress cannot ban slavery in the territories."],
+ [1859,"John Brown's raid",15,"Raid on Harpers Ferry deepened sectional fear."],
+ [1862,"Homestead Act",16,"160 acres of western land for settlers."],
+ [1863,"Emancipation Proclamation",16,"Freed enslaved people in Confederate-held areas."],
+ [1867,"Reconstruction Acts",17,"Military districts in the South, passed over Johnson's veto."],
+ [1867,"Alaska Purchase",17,"Seward's Folly."],
+ [1868,"14th Amendment",17,"Citizenship and equal protection."],
+ [1868,"Johnson impeached",17,"Acquitted by one vote."],
+ [1870,"15th Amendment",18,"Voting rights regardless of race."],
+ [1873,"Panic of 1873",18,"Depression that weakened Reconstruction."],
+ [1877,"Compromise of 1877",19,"Federal troops left the South; Reconstruction ended."],
+ [1881,"Garfield assassinated",20,"Killed by a disappointed office seeker; spurred civil service reform."],
+ [1882,"Chinese Exclusion Act",21,"First law barring a nationality."],
+ [1883,"Pendleton Act",21,"Merit-based civil service."],
+ [1886,"Haymarket affair",22,"Bombing at a Chicago labor rally turned the public against unions."],
+ [1887,"Interstate Commerce Act",22,"First federal regulation of railroads."],
+ [1887,"Dawes Act",22,"Broke up reservations into allotments."],
+ [1890,"Sherman Antitrust Act",23,"First federal antitrust law."],
+ [1890,"Wounded Knee",23,"Massacre of Lakota at Wounded Knee Creek."],
+ [1892,"Homestead Strike",23,"Carnegie Steel lockout; battle with Pinkerton guards."],
+ [1892,"Omaha Platform",23,"Populist Party demands: free silver, income tax, public railroads."],
+ [1893,"Panic of 1893",24,"Severe depression; fueled the silver movement."],
+ [1894,"Pullman Strike",24,"Broken with federal troops and an injunction."],
+ [1896,"Plessy v. Ferguson",24,"Separate but equal upheld; legalized Jim Crow segregation."],
+ [1896,"Cross of Gold speech",24,"Bryan wins the Democratic nomination for free silver."],
+ [1898,"Spanish-American War",25,"U.S. gains an overseas empire."],
+ [1898,"Hawaii annexed",25,"Annexed by joint resolution."],
+ [1899,"Open Door notes",25,"Equal trade access in China."],
+ [1904,"Roosevelt Corollary",26,"U.S. as police power in Latin America."],
+ [1906,"Pure Food and Drug Act",26,"Progressive consumer protection after The Jungle."],
+ [1909,"Dollar diplomacy",27,"Investment instead of force abroad."],
+ [1912,"Bull Moose election",27,"TR's Progressive Party splits Republicans; Wilson wins."],
+ [1913,"Federal Reserve Act",28,"Created the central banking system."],
+ [1917,"U.S. enters WWI",28,"After U-boat attacks and the Zimmermann Telegram."],
+ [1918,"Fourteen Points",28,"Wilson's peace plan, including the League of Nations."],
+ [1919,"Versailles rejected",28,"Senate refused to ratify; no League membership."],
+ [1919,"Red Scare and Palmer Raids",28,"Fear of radicals led to mass arrests and deportations."],
+ [1920,"Prohibition begins",28,"18th Amendment bans alcohol; bootlegging and organized crime follow."],
+ [1920,"19th Amendment",28,"Women's suffrage."],
+ [1922,"Teapot Dome",29,"Oil reserve bribery scandal."],
+ [1924,"Immigration Act of 1924",30,"National-origins quotas."],
+ [1925,"Scopes trial",30,"Teaching evolution on trial; modernism vs. fundamentalism."],
+ [1929,"Stock market crash",31,"Start of the Great Depression."],
+ [1932,"Bonus Army",31,"Veterans' camp cleared by the army."],
+ [1933,"Hundred Days",32,"Burst of early New Deal laws."],
+ [1935,"Social Security Act",32,"Old-age pensions and unemployment insurance."],
+ [1935,"Wagner Act",32,"Protected union organizing."],
+ [1935,"Dust Bowl",32,"Drought and dust storms drove Plains farmers west."],
+ [1937,"Court-packing plan",32,"FDR tried to add justices; Congress refused."],
+ [1941,"Lend-Lease",32,"Arms to Britain before the U.S. entered the war."],
+ [1941,"Pearl Harbor",32,"U.S. enters World War II."],
+ [1942,"Japanese American internment",32,"Executive Order 9066."],
+ [1945,"Atomic bombs",33,"Hiroshima and Nagasaki; war ends."],
+ [1947,"Truman Doctrine",33,"Containment: aid to Greece and Turkey."],
+ [1948,"Marshall Plan",33,"Rebuilt Western Europe."],
+ [1948,"Berlin Airlift",33,"Supplied West Berlin during the Soviet blockade."],
+ [1949,"NATO founded",33,"First peacetime U.S. military alliance; collective defense against the USSR."],
+ [1950,"McCarthyism",33,"Senator McCarthy's claims of communists in government fuel the Second Red Scare."],
+ [1950,"Korean War",33,"First hot war of the Cold War."],
+ [1954,"Brown v. Board",34,"School segregation ruled unconstitutional."],
+ [1955,"Montgomery bus boycott",34,"Rosa Parks's arrest sparks a 381-day boycott led by Martin Luther King Jr."],
+ [1956,"Interstate Highway Act",34,"Fueled suburbs and car culture."],
+ [1957,"Little Rock Nine",34,"Federal troops enforced desegregation."],
+ [1957,"Sputnik",34,"Soviet satellite starts the space race; led to NASA and the NDEA."],
+ [1961,"Bay of Pigs",35,"Failed invasion of Cuba."],
+ [1962,"Cuban Missile Crisis",35,"Nuclear standoff with the USSR."],
+ [1963,"March on Washington",35,"250,000 rally for jobs and freedom; King's \"I Have a Dream\" speech."],
+ [1964,"Civil Rights Act",36,"Banned segregation in public places."],
+ [1964,"Gulf of Tonkin Resolution",36,"Blank check for Vietnam."],
+ [1965,"Voting Rights Act",36,"Ended literacy tests; federal oversight."],
+ [1965,"Medicare and Medicaid",36,"Great Society health care."],
+ [1965,"Immigration Act of 1965",36,"Ended national-origins quotas."],
+ [1968,"Tet Offensive",36,"Surprise attacks across South Vietnam turn public opinion against the war."],
+ [1970,"EPA created",37,"Federal environmental regulation."],
+ [1972,"Nixon visits China",37,"Détente opens relations."],
+ [1973,"Roe v. Wade",37,"Legalized abortion nationwide."],
+ [1974,"Nixon resigns",37,"Watergate."],
+ [1975,"Fall of Saigon",38,"North Vietnam takes Saigon; the Vietnam War ends."],
+ [1978,"Camp David Accords",39,"Egypt-Israel peace."],
+ [1979,"Iran hostage crisis",39,"444-day standoff."],
+ [1981,"Reagan tax cuts",40,"Supply-side economics."],
+ [1986,"Iran-Contra affair",40,"Secret arms sales to Iran funded Nicaraguan Contras against Congress's ban."],
+ [1987,"INF Treaty",40,"Eliminated a class of nuclear missiles."],
+ [1989,"Berlin Wall falls",41,"East Germans cross freely; communism collapses across Eastern Europe."],
+ [1991,"Gulf War",41,"Iraq driven from Kuwait."],
+ [1991,"USSR collapses",41,"End of the Cold War."],
+ [1993,"NAFTA signed",42,"Free trade with Canada and Mexico."],
+ [1998,"Clinton impeached",42,"House impeaches over perjury in the Lewinsky affair; Senate acquits."],
+ [2001,"9/11 attacks",43,"Start of the War on Terror."],
+ [2003,"Iraq War",43,"Invasion to remove Saddam Hussein."],
+ [2005,"Hurricane Katrina",43,"Flooding of New Orleans exposes failures in the federal response."],
+ [2008,"Financial crisis",43,"Great Recession begins."],
+ [2010,"Affordable Care Act",44,"Health insurance expansion."]
+].map((a, i) => ({ id:i, y:a[0], t:a[1], p:a[2], why:a[3], period: periodOf(a[0]) }));
+
+/* ---------- Language: EN, 中英 (both) or 中 ---------- */
+const LANG_KEY = "apush-presidents-lang";
+let LANG = "both";
+try { const s = localStorage.getItem(LANG_KEY); if (["en", "both", "zh"].includes(s)) LANG = s; } catch (_) {}
+let ZH = { p: {}, e: {}, img: {} };          // Chinese for the data, loaded from zh.json beside the page
+
+const UI = {
+  top_label: ["APUSH · Periods 3–9 · 1789 to today", "第3–9时期 · 1789年至今"],
+  title: ["Presidents by Period", "分时期美国总统"],
+  intro: ["Every presidency drawn to scale, with the events the exam ties to each one. Click a president or an event to open the dossier, then test yourself in the quiz.",
+          "每届总统任期都按真实长度绘制，并标出考试中与之相关的事件。点击总统或事件打开档案，再到测验里检验自己。"],
+  tab_timeline: ["Timeline", "时间轴"], tab_quiz: ["Quiz", "测验"],
+  search_ph: ["Search a president, event or year…", "搜索总统、事件或年份…"],
+  hy: ["Highlight high-yield only", "只突出高频考点"],
+  hint: ["Scroll sideways to move through time. Bar width is the real length of the term. Each event's color matches its president's party; point at a president to light up their events.",
+         "左右滚动浏览时间。色条宽度就是任期的真实长度。事件的颜色与当时总统的政党一致；把鼠标移到总统上，可点亮其任内事件。"],
+  m_who: ["Who was president?", "当时的总统是谁？"], m_who_s: ["Match the event to the president", "把事件和总统配对"],
+  m_first: ["Which came first?", "哪个先发生？"], m_first_s: ["Put two events in order", "给两个事件排序"],
+  m_source: ["Name that source", "看图识史料"], m_source_s: ["Match a cartoon, map or photo to its event", "把漫画、地图或照片和事件配对"],
+  m_flash: ["Flashcards", "抽认卡"], m_flash_s: ["Recall each president's hook, facts and exam trap", "回忆每位总统的记忆点、要点和易错点"],
+  hide_name: ["Hide the name (test the face too)", "隐藏姓名（连脸一起考）"],
+  mode: ["Mode", "模式"], period: ["Period", "时期"],
+  saved: ["Progress is saved in this browser.", "进度保存在这个浏览器里。"],
+  reset: ["Reset progress", "重置进度"], reset_armed: ["Click again to erase", "再点一次清除"],
+  footer: ["Pictures for every president, from Wikimedia Commons; each picture lists its source and license. Prototype for APUSH review. High-yield ratings reflect how often a presidency shows up in AP-style questions, not historical importance.",
+           "每位总统都配有图片，均来自维基共享资源，并注明来源和许可。本页为APUSH复习原型。“高频”评级反映该任总统在AP式题目中出现的频率，而非其历史重要性。"],
+  must_know: ["Must know", "必背要点"], on_timeline: ["On the timeline", "时间轴上的事件"],
+  click_event: ["Click an event to see its pictures.", "点击事件查看图片。"],
+  no_events: ["No events pinned for this presidency yet.", "这届任期暂未标注事件。"],
+  no_pics: ["No pictures for this event yet.", "这个事件暂无图片。"],
+  img_failed: ["The picture didn't load. View it on Wikimedia Commons", "图片未能加载，请到维基共享资源查看"],
+  close_hint: ["Click anywhere or press Esc to close", "点击任意处或按 Esc 关闭"],
+  enlarge: ["Enlarge", "放大"],
+  jump: ["Jump to period", "跳到时期"], has_pics: ["Has pictures", "有图片"],
+  all_periods: ["All periods", "全部时期"],
+  tip_quiz: ["Tip: press 1–4 to answer, Enter for next", "提示：按 1–4 作答，按 Enter 下一题"],
+  next_q: ["Next question", "下一题"],
+  correct: ["Correct", "正确"], not_quite: ["Not quite", "答错了"],
+  comes_back: ["This one will come back for review.", "这道题稍后会再出现。"],
+  again: ["Again", "再练"], got_it: ["Got it", "记住了"], flip: ["Flip card", "翻面"],
+  tip_flip: ["Tip: press Space to flip", "提示：按空格翻面"], tip_grade: ["Tip: 1 = Again, 2 = Got it", "提示：1 = 再练，2 = 记住了"],
+  st_score: ["Score", "得分"], st_streak: ["Streak", "连对"], st_review: ["To review", "待复习"],
+  st_known: ["Known", "已掌握"], st_again: ["Again pile", "再练"], st_left: ["Left", "剩余"],
+  note_quiz: ["Missed questions come back a few questions later until you get them right.", "答错的题会在几题之后再次出现，直到答对为止。"],
+  note_flash: ["Cards you mark \"Again\" come back after a few cards. The deck follows the period you pick.", "标为“再练”的卡片会在几张之后再出现。卡组跟随所选时期。"],
+  who_is_this: ["Who is this?", "这是谁？"],
+};
+const PARTY_ZH = { none: "无党派", fed: "联邦党", dr: "民主共和党", dem: "民主党", whig: "辉格党", rep: "共和党" };
+const PERIOD_ZH = { 3: "革命与建国", 4: "民主与市场", 5: "扩张、内战与重建", 6: "镀金时代", 7: "进步主义、大萧条与世界大战", 8: "冷战与民权运动", 9: "保守主义与全球化" };
+const YLD_ZH = { high: "高频考点", med: "了解基础", low: "低优先级" };
+const TYPE_ZH = { portrait: "肖像", photograph: "照片", cartoon: "漫画", document: "文献", illustration: "插图", map: "地图", painting: "油画",
+                  print: "版画", poster: "海报", artifact: "实物", engraving: "雕版画", "book cover": "书封" };
+
+// Two versions of one text (already HTML): English, Chinese, or English with the Chinese beside it (inline) or under it (block).
+function TH(en, zh, block) {
+  if (LANG === "en" || !zh) return en;
+  if (LANG === "zh") return zh;
+  return `${en}${block ? "" : " "}<span class="${block ? "zh" : "zh-i"}" lang="zh-Hans">${zh}</span>`;
+}
+const T = (en, zh, block) => TH(esc(en), zh ? esc(zh) : "", block);
+// Plain text (attributes, alt text, the search box, select options)
+const plain = (en, zh) => LANG === "en" || !zh ? en : LANG === "zh" ? zh : `${en} · ${zh}`;
+const U = (k, block) => T(UI[k][0], UI[k][1], block);
+const Up = k => plain(UI[k][0], UI[k][1]);
+// "Exam trap." / "Think:" style lead-ins, kept with their own language
+const labeled = (enLab, zhLab, en, zh) => TH(`<b>${enLab}</b> ${esc(en)}`, zh ? `<b>${zhLab}</b>${esc(zh)}` : "", true);
+const one = (en, zh) => LANG === "zh" && zh ? zh : en;   // one language only, where space is tight
+
+const zp = p => ZH.p[p.n] || {};
+const ze = e => ZH.e[e.t] || {};
+const zi = i => ZH.img[i.id] || {};
+const zName = p => zp(p).name || p.name;
+const zTitle = e => ze(e).t || e.t;
+const pName = (p, block) => T(p.name, zp(p).name, block);
+const eTitle = (e, block) => T(e.t, ze(e).t, block);
+const shortName = p => one(p.short, zp(p).short);
+const partyName = p => T(PARTY[p.party].name, PARTY_ZH[p.party]);
+const periodTag = n => T(`Period ${n}`, `第${n}时期`);
+const typeLabel = t => T(t, TYPE_ZH[t]);
+const typeZh = t => TYPE_ZH[t] || t;
+const noLabel = n => one(`No. ${n}`, `第${n}任`);
+const rangeZh = r => r.replace("–present", "年至今");
+
+function applyStatic() {
+  document.documentElement.lang = LANG === "zh" ? "zh-Hans" : "en";
+  document.querySelectorAll("[data-ui]").forEach(el => { el.innerHTML = U(el.dataset.ui, el.dataset.block === "1"); });
+  $("#resetProgress").innerHTML = U(resetArmed ? "reset_armed" : "reset");
+  $("#periodChips").setAttribute("aria-label", Up("jump"));
+  const s = $("#search"); s.placeholder = LANG === "both" ? "Search · 搜索总统、事件或年份…" : Up("search_ph"); s.setAttribute("aria-label", Up("search_ph"));
+  document.querySelectorAll("#langSeg button").forEach(b => b.setAttribute("aria-pressed", b.dataset.lang === LANG));
+}
+
+/* ---------- Pictures (loaded from images.json beside the page) ---------- */
+let IMAGES = {};
+const portraitOf = n => IMAGES["pres-" + n];
+const picsFor = ev => Object.values(IMAGES).filter(i => i.event === ev.t);
+function creditHtml(i) {
+  return `${esc(i.artist || "Unknown")} · ${esc(i.license)} · <a href="${esc(i.url)}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
+}
+function srcHtml(i) {
+  const z = zi(i);
+  return `<div class="src">
+    <span class="type">${typeLabel(i.type)}</span>
+    <button class="pic" data-zoom="${esc(i.id)}" aria-label="${esc(Up("enlarge"))}: ${esc(plain(i.title, z.title))}"><img src="${esc(i.src)}" alt="${esc(plain(i.title, z.title))}" onerror="imgFailed(this)"></button>
+    <a class="fallback" href="${esc(i.url)}" target="_blank" rel="noopener" hidden>${U("img_failed")}</a>
+    <span class="ttl">${T(i.title, z.title, true)}</span>
+    <p class="cap">${T(i.caption, z.caption, true)}</p>
+    ${i.q ? `<p class="q">${labeled("Think:", "思考：", i.q, z.q)}</p>` : ""}
+    <p class="credit">${creditHtml(i)}</p>
+  </div>`;
+}
+// A picture that fails to load is retried once, then replaced by a link to its Commons page.
+function imgFailed(img) {
+  if (!img.dataset.retried) { img.dataset.retried = "1"; img.src = img.src.split("?")[0] + "?r=" + Date.now(); return; }
+  const btn = img.closest("button"); if (btn) btn.hidden = true;
+  const fb = btn && btn.parentElement.querySelector(".fallback"); if (fb) fb.hidden = false;
+}
+function zoom(id) {
+  const i = IMAGES[id]; if (!i) return;
+  const z = zi(i), lb = $("#lightbox");
+  lb.innerHTML = `<img src="${esc(i.src)}" alt="${esc(plain(i.title, z.title))}"><p><b>${T(i.title, z.title, true)}</b>${i.caption ? `<span class="lb-cap">${T(i.caption, z.caption, true)}</span>` : ""}</p><p style="font-size:.75rem;opacity:.75">${U("close_hint")}</p>`;
+  lb.hidden = false;
+}
+document.addEventListener("click", e => {
+  const z = e.target.closest("[data-zoom]");
+  if (z) { zoom(z.dataset.zoom); return; }
+  if (e.target.closest("#lightbox")) $("#lightbox").hidden = true;
+});
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#lightbox").hidden = true; });
+
+const byNum = n => P[n - 1];
+const pcol = p => `var(${PARTY[p.party].v})`;
+const yrs = p => p.n === 47 ? "2025–" : `${Math.floor(p.s)}–${Math.floor(p.e)}`;
+const yldLabel = { high: "High-yield", med: "Know the basics", low: "Low priority" };
+const yldTag = p => T(yldLabel[p.yld], YLD_ZH[p.yld]);
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
+
+/* ---------- Timeline ---------- */
+const PX = 18, Y0 = 1786, Y1 = 2030, PAD = 24;
+const X = y => (y - Y0) * PX;
+let selected = 16;
+const isCJK = ch => /[　-鿿＀-￯]/.test(ch);
+const labelWidth = s => [...s].reduce((w, ch) => w + (isCJK(ch) ? 12.5 : 6.6), 0);
+
+function buildTimeline() {
+  const track = $("#track");
+  const W = X(Y1);
+  track.style.width = (W + PAD * 2) + "px";
+  let html = `<div class="row axis" style="width:${W}px">`;
+  for (let y = 1790; y <= 2020; y += 10) html += `<div class="tick" style="left:${X(y)}px">${y}</div>`;
+  html += `</div><div class="row periods" style="width:${W}px">`;
+  PERIODS.forEach((pd, i) => {
+    const s = Math.max(pd.s, Y0);
+    const [range, name] = pd.t.split(" · ");
+    const text = LANG === "zh" ? `第${pd.n}时期 · ${rangeZh(range)} · ${PERIOD_ZH[pd.n]}` : `PERIOD ${pd.n} · ${pd.t}${LANG === "both" ? " · " + PERIOD_ZH[pd.n] : ""}`;
+    html += `<div class="period" style="left:${X(s)}px;width:${X(pd.e) - X(s) - 2}px;top:${(i % 2) * 26}px" title="${esc(text)}">${esc(text)}</div>`;
+  });
+  html += `</div><div class="row pres-row" style="width:${W}px">`;
+  P.forEach(p => {
+    const w = Math.max(5, X(p.e) - X(p.s) - 2), nm = esc(plain(p.name, zp(p).name));
+    html += `<button class="pres ${p.yld}${p.n === 47 ? " ongoing" : ""}" data-n="${p.n}" data-w="${w}" style="left:${X(p.s)}px;width:${w}px;background-color:${pcol(p)}" aria-label="${nm}, ${yrs(p)}" title="${p.n}. ${nm} (${yrs(p)})"><span class="n"></span><span class="nm"></span></button>`;
+  });
+  // labels for bars too thin to hold any text sit in their own row just below
+  html += `</div><div class="row callouts" style="width:${W}px">`;
+  P.forEach(p => {
+    const w = Math.max(5, X(p.e) - X(p.s) - 2);
+    if (w < THIN) html += `<button class="callout" data-n="${p.n}" style="left:${X(p.s) + w / 2}px" title="${p.n}. ${esc(plain(p.name, zp(p).name))} (${yrs(p)})">${p.n} ${esc(shortName(p))}</button>`;
+  });
+  html += `</div>`;
+  // events in lanes (the timeline shows one language; 中英 uses the English names to save space)
+  const lanesEnd = [];
+  const placed = E.slice().sort((a, b) => a.y - b.y || a.id - b.id).map(ev => {
+    const x = X(ev.y + 0.5);
+    const w = labelWidth(one(ev.t, ze(ev).t)) + 5 * 6.6 + 22;
+    let lane = lanesEnd.findIndex(end => end + 8 < x);
+    if (lane === -1) { lane = lanesEnd.length; lanesEnd.push(0); }
+    lanesEnd[lane] = x + w;
+    return { ev, x, lane };
+  });
+  const H = 18 + lanesEnd.length * 28 + 10;
+  html += `<div class="row events" id="events" style="width:${W}px;height:${H}px">`;
+  placed.forEach(({ ev, x, lane }) => {
+    html += `<div class="ev" data-id="${ev.id}" data-p="${ev.p}" style="left:${x}px;--stem:${14 + lane * 28}px;--pc:${pcol(byNum(ev.p))}"><span class="dot"></span><button data-ev="${ev.id}" title="${esc(plain(ev.t, ze(ev).t))}"><span class="y">${ev.y}</span>${esc(one(ev.t, ze(ev).t))}${picsFor(ev).length ? `<span class="cam" title="${esc(Up("has_pics"))}"></span>` : ""}</button></div>`;
+  });
+  html += `</div>`;
+  track.innerHTML = html;
+
+  fitLabels();
+}
+
+// Clicks and pointing are wired once; buildTimeline can redraw the track (e.g. when the language changes).
+function initTimeline() {
+  const track = $("#track");
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitLabels);   // re-measure once the web font arrives
+  track.addEventListener("click", e => {
+    const pb = e.target.closest(".pres, .callout");
+    if (pb) { select(+pb.dataset.n, true); return; }
+    const eb = e.target.closest("[data-ev]");
+    if (eb) { const ev = E[+eb.dataset.ev]; select(ev.p, false, ev.id); revealViewer(); }
+  });
+  // Pointing at a president lights up their events; pointing at an event lights up its president.
+  let peekN = null;
+  const peek = n => {
+    if (n === peekN) return;
+    peekN = n;
+    track.classList.toggle("peeking", n !== null);
+    track.querySelectorAll(".ev").forEach(d => d.classList.toggle("peek", n !== null && +d.dataset.p === n));
+    track.querySelectorAll(".pres").forEach(b => b.classList.toggle("peek", n !== null && +b.dataset.n === n));
+  };
+  track.addEventListener("pointerover", e => {
+    if (e.pointerType === "touch") return;
+    const t = e.target.closest(".pres, .callout, .ev");
+    peek(t ? +(t.dataset.n || t.dataset.p) : null);
+  });
+  track.addEventListener("pointerleave", () => peek(null));
+}
+
+// On small screens the picture viewer sits far below the timeline: bring it into view only if it's off-screen.
+function revealViewer() {
+  const v = document.querySelector(".viewer");
+  if (v && v.getBoundingClientRect().top > window.innerHeight) v.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+}
+
+/* ---------- Search (English or Chinese) ---------- */
+function searchItems() {
+  return [
+    ...P.map(p => {
+      const z = zp(p);
+      return { kind: "p", n: p.n, labels: [p.name, z.name, z.short].filter(Boolean), text: plain(p.name, z.name), html: pName(p),
+               sub: LANG === "zh" ? `第${p.n}任总统 · ${yrs(p)}` : `President · No. ${p.n} · ${yrs(p)}${LANG === "both" ? ` · 第${p.n}任` : ""}`,
+               color: pcol(p), hay: `${p.n} ${p.name} ${p.short} ${(ALIASES[p.n] || []).join(" ")} ${z.name || ""} ${z.short || ""}`.toLowerCase() };
+    }),
+    ...E.map(e => {
+      const z = ze(e), p = byNum(e.p);
+      return { kind: "e", id: e.id, labels: [e.t, z.t].filter(Boolean), text: plain(e.t, z.t), html: eTitle(e),
+               sub: LANG === "zh" ? `事件 · ${e.y} · ${zName(p)}` : `Event · ${e.y} · ${p.name}${LANG === "both" ? ` · ${zp(p).short || ""}` : ""}`,
+               color: pcol(p), hay: `${e.t} ${e.y} ${z.t || ""}`.toLowerCase() };
+    }),
+  ];
+}
+function buildSearch() {
+  const input = $("#search"), list = $("#searchResults");
+  let shown = [], active = -1;
+  const close = () => { list.hidden = true; input.setAttribute("aria-expanded", "false"); active = -1; };
+  const paint = () => list.querySelectorAll("li[role=option]").forEach((li, i) => li.setAttribute("aria-selected", i === active));
+  const run = () => {
+    const q = input.value.trim().toLowerCase();
+    if (!q) { close(); return; }
+    const tokens = q.split(/\s+/);
+    // best first: exact president number, a name starts with the query, any word starts with it, then other matches;
+    // presidents come before events at the same rank (so "roosevelt" lists both Roosevelts before the Corollary)
+    const rank = it => {
+      const labels = it.labels.map(l => l.toLowerCase());
+      if (it.kind === "p" && String(it.n) === q) return 0;
+      if (labels.some(l => l.startsWith(q))) return 1;
+      if (labels.some(l => l.split(/[\s.'·—《》“”-]+/).some(w => w.startsWith(tokens[0])))) return 2;
+      return 3;
+    };
+    const kindOrder = it => (it.kind === "p" ? 0 : 1);
+    const tier = it => { const r = rank(it); return r === 0 ? 0 : r <= 2 ? 1 : 2; };   // any whole-word name match counts the same
+    shown = searchItems().filter(it => tokens.every(t => it.hay.includes(t)))
+                 .sort((a, b) => tier(a) - tier(b) || kindOrder(a) - kindOrder(b) || rank(a) - rank(b))
+                 .slice(0, 8);
+    active = shown.length ? 0 : -1;
+    const raw = esc(input.value.trim());
+    list.innerHTML = shown.length
+      ? shown.map((it, i) => `<li role="option" aria-selected="${i === 0}"><button data-i="${i}" tabindex="-1"><span class="sw" style="background:${it.color}"></span><span><b>${it.html}</b><span class="r-sub">${esc(it.sub)}</span></span></button></li>`).join("")
+      : `<li class="none">${TH(`No president or event matches "${raw}"`, `没有与“${raw}”匹配的总统或事件`, true)}</li>`;
+    list.hidden = false; input.setAttribute("aria-expanded", "true");
+  };
+  const choose = it => {
+    close(); input.value = it.text; input.blur();
+    if (it.kind === "p") select(it.n, true);
+    else { const ev = E[it.id]; select(ev.p, false, ev.id); scrollToYear(ev.y - 6); }
+    $("#scroller").scrollIntoView({ block: "nearest" });
+    if (it.kind === "e") revealViewer();
+  };
+  input.addEventListener("input", run);
+  input.addEventListener("focus", () => { if (input.value.trim()) run(); });
+  input.addEventListener("keydown", e => {
+    if (e.isComposing) return;                     // Chinese input method is still composing
+    if (e.key === "ArrowDown" && shown.length) { e.preventDefault(); active = (active + 1) % shown.length; paint(); }
+    else if (e.key === "ArrowUp" && shown.length) { e.preventDefault(); active = (active - 1 + shown.length) % shown.length; paint(); }
+    else if (e.key === "Enter" && shown[active]) { e.preventDefault(); choose(shown[active]); }
+    else if (e.key === "Escape") { close(); }
+  });
+  list.addEventListener("click", e => { const b = e.target.closest("[data-i]"); if (b) choose(shown[+b.dataset.i]); });
+  document.addEventListener("click", e => { if (!e.target.closest(".search")) close(); });
+}
+
+let selectedEv = null;
+// Fit each president's name into its bar: full short name, then surname, then a smaller size, then vertical text.
+const THIN = 14;                       // narrower than this, the name goes in the callout row instead
+const measureCtx = document.createElement("canvas").getContext("2d");
+function textWidth(text, px) {
+  measureCtx.font = `700 ${px}px ${getComputedStyle(document.body).fontFamily}`;
+  return measureCtx.measureText(text).width;
+}
+function fitLabels() {
+  document.querySelectorAll(".pres").forEach(b => {
+    const p = byNum(+b.dataset.n), w = +b.dataset.w, room = w - 10;
+    const nm = b.querySelector(".nm"), num = b.querySelector(".n");
+    b.classList.remove("vertical", "small", "cjk");
+    nm.textContent = ""; num.textContent = w >= 18 ? p.n : "";
+    if (w < THIN) return;
+    const short = shortName(p), surname = short.split(/[ .·]/).filter(Boolean).pop();
+    for (const [text, px, cls] of [[short, 13, ""], [surname, 13, ""], [short, 11, "small"], [surname, 11, "small"]]) {
+      if (textWidth(text, px) <= room) { nm.textContent = text; if (cls) b.classList.add(cls); return; }
+    }
+    // still too narrow: write the surname vertically and let it use the full bar height
+    // Chinese reads upright top to bottom and a short name of up to 4 characters fits the bar height
+    const cjk = isCJK(surname[0]);
+    b.classList.add("vertical"); if (cjk) b.classList.add("cjk");
+    num.textContent = ""; nm.textContent = cjk && [...short].length <= 4 ? short : surname;
+  });
+}
+
+function select(n, scroll, evId) {
+  selected = n;
+  selectedEv = evId != null ? evId : null;
+  document.querySelectorAll(".pres, .callout").forEach(b => b.classList.toggle("sel", +b.dataset.n === n));
+  document.querySelectorAll(".ev").forEach(d => {
+    d.classList.toggle("hl", +d.dataset.p === n);
+    d.classList.remove("pulse");
+  });
+  if (evId != null) { const el = document.querySelector(`.ev[data-id="${evId}"]`); if (el) { void el.offsetWidth; el.classList.add("pulse"); } }
+  if (scroll) scrollToYear(byNum(n).s - 4);
+  renderDossier();
+}
+
+function scrollToYear(y) {
+  const sc = $("#scroller");
+  sc.scrollLeft = Math.max(0, X(y) + PAD - 40);
+}
+
+function factsHtml(p) {
+  const zf = zp(p).facts || [];
+  return `<ul class="facts">${p.facts.map((f, i) => `<li>${T(f, zf[i], true)}</li>`).join("")}</ul>`;
+}
+function trapHtml(p) {
+  return p.trap ? `<div class="trap">${labeled("Exam trap.", "易错点：", p.trap, zp(p).trap)}</div>` : "";
+}
+function renderDossier() {
+  const p = byNum(selected), z = zp(p);
+  const evs = E.filter(e => e.p === p.n);
+  const sameNs = P.filter(q => q.name === p.name && q.n !== p.n).map(q => q.n);
+  const picsLabel = k => T(`${k} pic${k > 1 ? "s" : ""}`, `${k}张图`);
+  $("#dossier").innerHTML = `
+    <div class="d-main">
+      <div class="d-head">
+        ${portraitOf(p.n)
+          ? `<button class="portrait" style="--party:${pcol(p)}" data-zoom="pres-${p.n}" aria-label="${esc(Up("enlarge"))}: ${esc(plain(p.name, z.name))}"><img src="${esc(portraitOf(p.n).src)}" alt="${esc(plain(p.name, z.name))}"></button>`
+          : `<div class="seal" style="background:${pcol(p)}">${p.n}</div>`}
+        <div>
+          <h2>${pName(p, true)}</h2>
+          <div class="meta">
+            <span class="tag mono">${yrs(p)}</span>
+            <span class="tag party" style="background:${pcol(p)}">${partyName(p)}</span>
+            <span class="tag">${periodTag(p.period)}</span>
+            <span class="tag y-${p.yld}">${yldTag(p)}</span>
+            ${sameNs.length ? `<span class="tag">${T(`Also president ${sameNs.map(n => "#" + n).join(", ")}`, `也是第${sameNs.join("、")}任总统`)}</span>` : ""}
+          </div>
+        </div>
+      </div>
+      <p class="hook">${T(p.hook, z.hook, true)}</p>
+      <div><div class="label" style="margin-bottom:6px">${U("must_know")}</div>${factsHtml(p)}</div>
+      ${trapHtml(p)}
+    </div>
+    <div class="d-side">
+      ${selectedEv != null && E[selectedEv].p === p.n ? (() => {
+        const ev = E[selectedEv], pics = picsFor(ev);
+        return `<div class="viewer"><div class="viewer-head"><h3>${eTitle(ev, true)}</h3><span class="mono" style="color:var(--muted)">${ev.y}</span></div>
+          ${pics.length ? pics.map(srcHtml).join("") : `<p class="empty">${TH(`${esc(ev.why)} ${UI.no_pics[0]}`, ze(ev).why ? `${esc(ze(ev).why)}${UI.no_pics[1]}` : "", true)}</p>`}</div>`;
+      })() : ""}
+      <div class="label">${U("on_timeline")}</div>
+      ${evs.some(e => picsFor(e).length) ? `<p class="empty" style="margin:-6px 0 0">${U("click_event")}</p>` : ""}
+      ${evs.length ? `<ul class="evlist">${evs.map(e => { const k = picsFor(e).length; return `<li><button data-goto="${e.id}"><span class="y">${e.y}</span><span><b>${eTitle(e)}</b>${k ? `<span class="picdot">${picsLabel(k)}</span>` : ""}<span class="why">${T(e.why, ze(e).why, true)}</span></span></button></li>`; }).join("")}</ul>` : `<p class="empty">${U("no_events")}</p>`}
+      <div class="nav">
+        <button class="btn" id="prevP" ${p.n === 1 ? "disabled" : ""}>← ${p.n > 1 ? noLabel(p.n - 1) : ""}</button>
+        <button class="btn" id="nextP" ${p.n === 47 ? "disabled" : ""}>${p.n < 47 ? noLabel(p.n + 1) : ""} →</button>
+      </div>
+    </div>`;
+  $("#prevP").onclick = () => select(Math.max(1, p.n - 1), true);
+  $("#nextP").onclick = () => select(Math.min(47, p.n + 1), true);
+  document.querySelectorAll("[data-goto]").forEach(b => b.onclick = () => {
+    const ev = E[+b.dataset.goto];
+    select(ev.p, false, ev.id);
+    scrollToYear(ev.y - 6);
+  });
+}
+
+function renderLegend() {
+  $("#legend").innerHTML = Object.entries(PARTY).map(([k, v]) => `<span><i style="background:var(${v.v})"></i>${T(v.name, PARTY_ZH[k])}</span>`).join("");
+  document.querySelectorAll("#periodChips [data-y]").forEach((b, i) => { b.title = plain(PERIODS[i].t, `第${PERIODS[i].n}时期 · ${PERIOD_ZH[PERIODS[i].n]}`); });
+}
+function buildControls() {
+  $("#periodChips").innerHTML = PERIODS.map(pd => `<button class="chip" data-y="${pd.s}">P${pd.n}</button>`).join("");
+  $("#periodChips").addEventListener("click", e => { const b = e.target.closest("[data-y]"); if (b) scrollToYear(Math.max(+b.dataset.y, Y0)); });
+  renderLegend();
+  $("#hyToggle").addEventListener("change", e => $("#track").classList.toggle("dim", e.target.checked));
+}
+
+/* ---------- Quiz ---------- */
+const Q = { mode: "who", period: "all", right: 0, total: 0, streak: 0, review: [], current: null, answered: false, picked: null, last: -1, lastWasReview: false };
+// Flashcards: presidents marked "Got it", and the "Again" pile that comes back after a few cards
+const F = { known: new Set(), again: [], current: null, flipped: false, hideName: false };
+
+function pool() { return Q.period === "all" ? E : E.filter(e => e.period === +Q.period); }
+function rnd(a) { return a[Math.floor(Math.random() * a.length)]; }
+function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+
+// The period a question belongs to: review questions only return while their period is selected.
+function questionPeriods(q) {
+  if (q.kind === "who") return [q.ev.period];
+  if (q.kind === "first") return q.pair.map(e => e.period);
+  return [q.img.period];
+}
+function nextQuestion() {
+  $("#hideNameWrap").hidden = Q.mode !== "flash";
+  if (Q.mode === "flash") { nextCard(); return; }
+  Q.answered = false; Q.picked = null;
+  Q.review.forEach(r => r.wait--);
+  const fits = r => Q.period === "all" || questionPeriods(r.q).every(p => p === +Q.period);
+  // never two reviews in a row, so new questions keep coming even after many misses
+  const due = Q.lastWasReview ? -1 : Q.review.findIndex(r => r.wait <= 0 && r.mode === Q.mode && fits(r));
+  let q;
+  Q.lastWasReview = due !== -1;
+  if (due !== -1) { q = Q.review[due].q; q.isReview = true; }
+  else q = Q.mode === "who" ? makeWho() : Q.mode === "first" ? makeFirst() : makeSource();
+  Q.current = q;
+  renderQuestion();
+  updateStats();
+}
+
+// Words that would give away the answer to "Who was president?" for a given presidency.
+const ALIASES = { 26: ["TR"], 32: ["FDR"], 35: ["JFK"], 36: ["LBJ"] };
+function answerWords(n) { return [byNum(n).name.split(" ").pop(), ...(ALIASES[n] || [])]; }
+function answerWordsZh(n) {
+  const z = ZH.p[n] || {};
+  return [z.name, z.short, z.name && z.name.split("·").pop()].filter(Boolean).sort((a, b) => b.length - a.length);
+}
+function namesAnswer(text, n) { return answerWords(n).some(w => new RegExp(`\\b${w}\\b`).test(text)); }
+function namesAnswerZh(text, n) { return !!text && answerWordsZh(n).some(w => text.includes(w)); }
+function maskAnswer(text, n) {
+  let out = text;
+  for (const w of answerWords(n)) out = out.replace(new RegExp(`\\b${w}'s\\b`, "g"), "the president's").replace(new RegExp(`\\b${w}\\b`, "g"), "the president");
+  return out.charAt(0).toUpperCase() + out.slice(1);
+}
+function maskAnswerZh(text, n) {
+  if (!text) return "";
+  let out = text;
+  for (const w of answerWordsZh(n)) out = out.split(w).join("这位总统");
+  return out;
+}
+
+// Four president choices: the answer plus nearby presidents (different people only).
+function presidentChoices(n, spread, randomOrder) {
+  const correct = byNum(n), names = new Set([correct.name]), opts = [correct], near = [];
+  for (let d = 1; d <= spread; d++) [n - d, n + d].forEach(k => { if (k >= 1 && k <= P.length) near.push(byNum(k)); });
+  const order = randomOrder ? shuffle(near) : near;
+  for (const c of order) { if (opts.length === 4) break; if (!names.has(c.name) && (randomOrder || Math.random() < 0.75)) { names.add(c.name); opts.push(c); } }
+  for (const c of order) { if (opts.length === 4) break; if (!names.has(c.name)) { names.add(c.name); opts.push(c); } }
+  return shuffle(opts).map(p => ({ key: p.n, p, color: pcol(p) }));
+}
+const eventOpt = e => ({ key: e.id, ev: e, color: "var(--accent)" });
+function buildWho(ev) { return { kind: "who", ev, answer: ev.p, opts: presidentChoices(ev.p, 6, false) }; }
+function buildFirst(a, b) {
+  const first = a.y < b.y ? a : b;
+  return { kind: "first", pair: [a, b], answer: first.id, opts: [a, b].map(eventOpt) };
+}
+function buildFace(img) { const n = +img.id.slice(5); return { kind: "face", img, answer: n, opts: presidentChoices(n, 5, true) }; }
+function buildSource(img) {
+  const ev = E.find(e => e.t === img.event);
+  const others = shuffle(E.filter(e => e.t !== ev.t && Math.abs(e.y - ev.y) <= 15));
+  const opts = [ev, ...others.slice(0, 3)];
+  return { kind: "source", img, ev, answer: ev.id, opts: shuffle(opts).map(eventOpt) };
+}
+
+function makeWho() {
+  const all = pool();
+  const fair = all.filter(e => !namesAnswer(e.t, e.p) && !namesAnswerZh(ze(e).t, e.p));   // "Nixon resigns" would answer itself
+  const pl = fair.length ? fair : all;
+  let ev; do { ev = rnd(pl); } while (pl.length > 1 && ev.id === Q.last);
+  Q.last = ev.id;
+  return buildWho(ev);
+}
+function makeFirst() {
+  const pl = pool();
+  let a, b, tries = 0;
+  do { a = rnd(pl); b = rnd(pl); tries++; }
+  while ((a.y === b.y || (Q.period === "all" && Math.abs(a.y - b.y) > 30 && tries < 60)) && tries < 200);
+  if (a.y === b.y) b = rnd(E.filter(e => e.y !== a.y && Math.abs(e.y - a.y) < 25));
+  return buildFirst(a, b);
+}
+function makeSource() {
+  const inPeriod = Object.values(IMAGES).filter(i => Q.period === "all" || i.period === +Q.period);
+  const all = inPeriod.some(i => i.event) ? inPeriod : Object.values(IMAGES);
+  const portraits = all.filter(i => i.type === "portrait" && i.id.startsWith("pres-"));
+  const evPics = all.filter(i => i.event);
+  if (!evPics.length) return makeWho();
+  const list = portraits.length && Math.random() < 0.3 ? portraits : evPics;
+  let img; do { img = rnd(list); } while (list.length > 1 && img.id === Q.last);
+  Q.last = img.id;
+  return list === portraits ? buildFace(img) : buildSource(img);
+}
+
+function renderQuestion() {
+  const q = Q.current;
+  const rv = q.isReview ? ["Review · ", "复习 · "] : ["", ""];
+  const lab = (en, zh) => `<p class="label">${T(rv[0] + en, rv[1] + zh)}</p>`;
+  const prompt = q.kind === "source"
+    ? `${lab(`Name that source · ${q.img.type}`, `看图识史料 · ${typeZh(q.img.type)}`)}<button class="qimg" data-zoom="${esc(q.img.id)}" aria-label="${esc(Up("enlarge"))}"><img src="${esc(q.img.src)}" alt="${esc(plain(q.img.type, typeZh(q.img.type)))}"></button><h2 class="qprompt">${T(`Which event does this ${q.img.type} go with?`, `这幅${typeZh(q.img.type)}对应哪个事件？`, true)}</h2>`
+    : q.kind === "face"
+    ? `${lab("Name that face", "看脸识总统")}<button class="qimg" data-zoom="${esc(q.img.id)}" aria-label="${esc(Up("enlarge"))}" style="max-width:240px"><img src="${esc(q.img.src)}" alt="${esc(plain("A president", "一位总统"))}"></button><h2 class="qprompt">${T("Which president is this?", "这是哪位总统？", true)}</h2>`
+    : q.kind === "who"
+    ? `${lab(`Period ${q.ev.period} · Who was president?`, `第${q.ev.period}时期 · 当时的总统是谁？`)}<h2 class="qprompt">${eTitle(q.ev, true)}</h2><p class="qsub">${T(maskAnswer(q.ev.why, q.ev.p), maskAnswerZh(ze(q.ev).why, q.ev.p), true)}</p>`
+    : `${lab("Chronology", "时间顺序")}<h2 class="qprompt">${T("Which happened first?", "哪件事先发生？", true)}</h2>`;
+  $("#qcard").innerHTML = `${prompt}
+    <div class="opts" style="${q.kind === "first" ? "grid-template-columns:1fr 1fr" : ""}">
+      ${q.opts.map(o => `<button class="opt" data-k="${o.key}"><span class="sw" style="background:${o.color}"></span><span><span class="t">${o.p ? pName(o.p, true) : eTitle(o.ev, true)}</span>${o.p ? `<span class="s">${yrs(o.p)}</span>` : ""}</span></button>`).join("")}
+    </div>
+    <div id="fb"></div>
+    <div class="qfoot"><span class="label key-tip">${U("tip_quiz")}</span><button class="btn primary" id="nextQ" hidden>${U("next_q")} →</button></div>`;
+  document.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(+b.dataset.k));
+  $("#nextQ").onclick = nextQuestion;
+}
+
+function answer(k) {
+  if (Q.answered) return;
+  Q.answered = true; Q.picked = k;
+  const q = Q.current;
+  const ok = k === q.answer;
+  Q.total++;
+  if (ok) { Q.right++; Q.streak++; } else { Q.streak = 0; }
+  const idx = Q.review.findIndex(r => r.q === q);
+  if (ok && idx !== -1) Q.review.splice(idx, 1);
+  // a missed question returns after 3 questions, then waits longer each time it is missed again
+  if (!ok) { if (idx !== -1) { const r = Q.review[idx]; r.misses++; r.wait = 3 + 2 * r.misses; } else Q.review.push({ q, wait: 3, misses: 0, mode: Q.mode }); }
+  showAnswer(k, true);
+  updateStats();
+  saveProgress();
+}
+// Marks the choices and writes the explanation; also used to redraw an answered question in another language.
+function showAnswer(k, focus) {
+  const q = Q.current, ok = k === q.answer;
+  document.querySelectorAll(".opt").forEach(b => {
+    b.disabled = true;
+    const key = +b.dataset.k;
+    if (key === q.answer) b.classList.add("right");
+    else if (key === k) b.classList.add("wrong");
+    if (q.kind === "first") { const ev = E[key], p = byNum(ev.p); b.querySelector(".t").insertAdjacentHTML("afterend", `<span class="s">${ev.y} · ${esc(one(p.name, zName(p)))}</span>`); }
+  });
+  let en, zh;
+  if (q.kind === "source") {
+    const p = byNum(q.ev.p), z = zi(q.img);
+    en = `<b>${esc(q.img.title)}</b> goes with ${esc(q.ev.t)} (${q.ev.y}, ${esc(p.name)}). ${esc(q.img.caption)}${q.img.q ? `<br><b>Think:</b> ${esc(q.img.q)}` : ""}`;
+    zh = z.title ? `<b>${esc(z.title)}</b>对应的是${esc(zTitle(q.ev))}（${q.ev.y}年，${esc(zName(p))}）。${esc(z.caption || "")}${z.q ? `<br><b>思考：</b>${esc(z.q)}` : ""}` : "";
+  } else if (q.kind === "face") {
+    const p = byNum(q.answer);
+    en = `That's <b>${esc(p.name)}</b> (No. ${p.n}, ${yrs(p)}). Memory hook: ${esc(p.hook)}.`;
+    zh = zp(p).name ? `这是<b>${esc(zName(p))}</b>（第${p.n}任，${yrs(p)}）。记忆点：${esc(zp(p).hook)}。` : "";
+  } else if (q.kind === "who") {
+    const p = byNum(q.ev.p);
+    en = `${esc(q.ev.t)} (${q.ev.y}) happened under <b>${esc(p.name)}</b>, ${yrs(p)}. Memory hook: ${esc(p.hook)}.`;
+    zh = zp(p).name ? `${esc(zTitle(q.ev))}（${q.ev.y}年）发生在<b>${esc(zName(p))}</b>任内（${yrs(p)}）。记忆点：${esc(zp(p).hook)}。` : "";
+  } else {
+    const [a, b] = q.pair.slice().sort((x, y) => x.y - y.y), gap = b.y - a.y;
+    en = `${esc(a.t)} (${a.y}) came ${gap} year${gap === 1 ? "" : "s"} before ${esc(b.t)} (${b.y}).`;
+    zh = `${esc(zTitle(a))}（${a.y}年）比${esc(zTitle(b))}（${b.y}年）早${gap}年。`;
+  }
+  if (!ok) { en += " " + UI.comes_back[0]; if (zh) zh += UI.comes_back[1]; }
+  $("#fb").innerHTML = `<div class="feedback ${ok ? "ok" : "no"}"><b class="res">${U(ok ? "correct" : "not_quite")}</b>${TH(en, zh, true)}</div>`;
+  $("#nextQ").hidden = false;
+  if (focus) $("#nextQ").focus();
+}
+
+/* ---------- Flashcards ---------- */
+function deck() { return P.filter(p => Q.period === "all" || p.period === +Q.period); }
+function nextCard() {
+  const d = deck(), inDeck = n => d.some(p => p.n === n), waiting = n => F.again.some(a => a.n === n);
+  F.flipped = false;
+  F.again.forEach(a => { if (inDeck(a.n)) a.wait--; });
+  const due = F.again.find(a => a.wait <= 0 && inDeck(a.n) && a.n !== F.current);
+  let n = null;
+  if (due) n = due.n;
+  else {
+    const fresh = d.filter(p => !F.known.has(p.n) && !waiting(p.n) && p.n !== F.current);
+    const queued = d.filter(p => waiting(p.n) && p.n !== F.current);
+    const pick = fresh.length ? fresh : queued;
+    if (pick.length) n = rnd(pick).n;
+    else { const left = d.filter(p => !F.known.has(p.n)); if (left.length) n = left[0].n; }
+  }
+  F.current = n;
+  renderFlash();
+  updateStats();
+}
+function periodLabel() { return Q.period === "all" ? U("all_periods") : periodTag(Q.period); }
+function renderFlash() {
+  const d = deck();
+  if (F.current === null) {
+    $("#qcard").innerHTML = `<p class="label">${U("m_flash")} · ${periodLabel()}</p>
+      <h2 class="qprompt">${T("You know every card in this deck", "这组卡片你已经全部掌握", true)}</h2>
+      <p class="qsub">${T(`All ${d.length} presidents here are marked "Got it". Start the deck over to drill them again, or pick another period.`, `这里的${d.length}位总统都已标为“记住了”。可以重新开始这组卡片再练一遍，或换一个时期。`, true)}</p>
+      <div class="qfoot"><span></span><button class="btn primary" id="restartDeck">${T("Start this deck over", "重新开始这组")}</button></div>`;
+    $("#restartDeck").onclick = () => { d.forEach(p => F.known.delete(p.n)); saveProgress(); nextCard(); };
+    return;
+  }
+  const p = byNum(F.current), z = zp(p), img = portraitOf(p.n), again = F.again.some(a => a.n === p.n);
+  const showName = !F.hideName || F.flipped;
+  const back = `
+    <p class="hook">${T(p.hook, z.hook, true)}</p>
+    <div><div class="label" style="margin-bottom:6px">${U("must_know")}</div>${factsHtml(p)}</div>
+    ${trapHtml(p)}`;
+  const ask = F.hideName
+    ? T("Name this president, then say the memory hook and as many must-know facts as you can. Then flip the card.", "先说出这位总统是谁，再说出记忆点和尽可能多的必背要点，然后翻面。", true)
+    : T("Say the memory hook and as many must-know facts as you can. Then flip the card.", "说出记忆点和尽可能多的必背要点，然后翻面。", true);
+  $("#qcard").innerHTML = `
+    <div class="flash">
+      <div class="flash-face" style="--party:${pcol(p)}">${img
+        ? `<button class="qimg" data-zoom="pres-${p.n}" aria-label="${esc(Up("enlarge"))}"><img src="${esc(img.src)}" alt="${showName ? esc(plain(p.name, z.name)) : esc(plain("A president", "一位总统"))}"></button>`
+        : `<div class="seal" style="background:${pcol(p)};width:120px;height:120px">${p.n}</div>`}</div>
+      <div class="flash-body">
+        <p class="label">${T(`${again ? "Again · " : ""}Flashcards · Period ${p.period} · No. ${p.n}`, `${again ? "再练 · " : ""}抽认卡 · 第${p.period}时期 · 第${p.n}任`)}</p>
+        <h2 class="qprompt">${showName ? pName(p, true) : U("who_is_this", true)}</h2>
+        ${showName ? `<div class="meta"><span class="tag mono">${yrs(p)}</span><span class="tag party" style="background:${pcol(p)}">${partyName(p)}</span><span class="tag y-${p.yld}">${yldTag(p)}</span></div>` : ""}
+        ${F.flipped ? back : `<p class="qsub" style="margin:0">${ask}</p>`}
+      </div>
+    </div>
+    <div class="qfoot">
+      <span class="label key-tip">${U(F.flipped ? "tip_grade" : "tip_flip")}</span>
+      ${F.flipped
+        ? `<div class="flash-grade"><button class="btn" id="fAgain">${U("again")}</button><button class="btn primary" id="fGot">${U("got_it")}</button></div>`
+        : `<button class="btn primary" id="fFlip">${U("flip")}</button>`}
+    </div>`;
+  if (F.flipped) { $("#fAgain").onclick = () => gradeCard(false); $("#fGot").onclick = () => gradeCard(true); $("#fGot").focus(); }
+  else { $("#fFlip").onclick = flipCard; }
+}
+function flipCard() { F.flipped = true; renderFlash(); }
+function gradeCard(ok) {
+  const n = F.current;
+  F.again = F.again.filter(a => a.n !== n);
+  if (ok) F.known.add(n); else { F.known.delete(n); F.again.push({ n, wait: 3 }); }
+  saveProgress();
+  nextCard();
+}
+
+function updateStats() {
+  const flash = Q.mode === "flash";
+  if (flash) {
+    const d = deck(), known = d.filter(p => F.known.has(p.n)).length, again = d.filter(p => F.again.some(a => a.n === p.n)).length;
+    $("#stScore").textContent = `${known}/${d.length}`; $("#stScoreL").innerHTML = U("st_known");
+    $("#stStreak").textContent = again; $("#stStreakL").innerHTML = U("st_again");
+    $("#stReview").textContent = d.length - known; $("#stReviewL").innerHTML = U("st_left");
+    $("#reviewNote").innerHTML = U("note_flash", true);
+  } else {
+    $("#stScore").textContent = `${Q.right}/${Q.total}`; $("#stScoreL").innerHTML = U("st_score");
+    $("#stStreak").textContent = Q.streak; $("#stStreakL").innerHTML = U("st_streak");
+    $("#stReview").textContent = Q.review.length; $("#stReviewL").innerHTML = U("st_review");
+    $("#reviewNote").innerHTML = U("note_quiz", true);
+  }
+}
+
+/* ---------- Saved progress (this browser only) ---------- */
+const SAVE_KEY = "apush-presidents-progress-v1";
+function describe(q) {
+  if (q.kind === "who") return { k: "who", ev: q.ev.t };
+  if (q.kind === "first") return { k: "first", a: q.pair[0].t, b: q.pair[1].t };
+  return { k: q.kind, img: q.img.id };
+}
+function rebuild(d) {
+  try {
+    if (d.k === "who") { const ev = E.find(e => e.t === d.ev); return ev ? buildWho(ev) : null; }
+    if (d.k === "first") { const a = E.find(e => e.t === d.a), b = E.find(e => e.t === d.b); return a && b && a.y !== b.y ? buildFirst(a, b) : null; }
+    const img = IMAGES[d.img]; if (!img) return null;
+    return d.k === "face" ? buildFace(img) : img.event ? buildSource(img) : null;
+  } catch (_) { return null; }
+}
+function saveProgress() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify({
+      mode: Q.mode, period: Q.period, right: Q.right, total: Q.total, streak: Q.streak,
+      review: Q.review.map(r => ({ d: describe(r.q), wait: r.wait, misses: r.misses, mode: r.mode })),
+      flash: { known: [...F.known], again: F.again, hideName: F.hideName },
+    }));
+  } catch (_) { /* storage blocked: the quiz still works, it just won't remember */ }
+}
+function loadProgress() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SAVE_KEY) || "null"); } catch (_) { return; }
+  if (!s || typeof s !== "object") return;
+  if (["who", "first", "source", "flash"].includes(s.mode)) Q.mode = s.mode;
+  if (s.period === "all" || PERIODS.some(p => String(p.n) === String(s.period))) Q.period = String(s.period);
+  Q.right = +s.right || 0; Q.total = +s.total || 0; Q.streak = +s.streak || 0;
+  Q.review = (Array.isArray(s.review) ? s.review : []).map(r => ({ q: r && r.d ? rebuild(r.d) : null, wait: +r.wait || 0, misses: +r.misses || 0, mode: r.mode })).filter(r => r.q);
+  if (s.flash) {
+    F.known = new Set((s.flash.known || []).filter(n => byNum(n)));
+    F.again = (s.flash.again || []).filter(a => a && byNum(a.n)).map(a => ({ n: a.n, wait: +a.wait || 0 }));
+    F.hideName = !!s.flash.hideName;
+  }
+}
+function resetProgress() {
+  Object.assign(Q, { right: 0, total: 0, streak: 0, review: [], last: -1, lastWasReview: false });
+  F.known = new Set(); F.again = []; F.current = null;
+  saveProgress();
+  nextQuestion();
+}
+
+function setMode(mode) {
+  Q.mode = mode;
+  document.querySelectorAll("#modeSeg button").forEach(x => x.setAttribute("aria-pressed", x.dataset.mode === mode));
+}
+function renderPeriodSelect() {
+  $("#periodSel").innerHTML = `<option value="all">${esc(Up("all_periods"))}</option>` + PERIODS.map(pd => {
+    const range = pd.t.split(" · ")[0];
+    return `<option value="${pd.n}">${esc(plain(`Period ${pd.n} (${range})`, `第${pd.n}时期（${rangeZh(range)}）`))}</option>`;
+  }).join("");
+  $("#periodSel").value = Q.period;
+}
+let resetArmed = null;
+function buildQuiz() {
+  loadProgress();
+  renderPeriodSelect();
+  $("#periodSel").onchange = e => { Q.period = e.target.value; Q.last = -1; saveProgress(); nextQuestion(); };
+  setMode(Q.mode);
+  document.querySelectorAll("#modeSeg button").forEach(b => b.onclick = () => { setMode(b.dataset.mode); saveProgress(); nextQuestion(); });
+  $("#hideName").checked = F.hideName;
+  $("#hideName").onchange = e => { F.hideName = e.target.checked; saveProgress(); if (Q.mode === "flash") renderFlash(); };
+  // two-click reset instead of a confirm dialog (the viewer does not show dialogs)
+  const disarm = () => { resetArmed = null; const b = $("#resetProgress"); b.innerHTML = U("reset"); b.classList.remove("danger"); };
+  $("#resetProgress").onclick = () => {
+    const b = $("#resetProgress");
+    if (resetArmed) { clearTimeout(resetArmed); disarm(); resetProgress(); return; }
+    b.innerHTML = U("reset_armed"); b.classList.add("danger");
+    resetArmed = setTimeout(disarm, 4000);
+  };
+  document.addEventListener("keydown", e => {
+    if ($("#view-quiz").hidden || ["SELECT", "INPUT", "TEXTAREA"].includes(e.target.tagName)) return;
+    if (Q.mode === "flash") {
+      if (F.current === null) return;
+      if (!F.flipped && (e.key === " " || e.key === "Enter")) { e.preventDefault(); flipCard(); }
+      else if (F.flipped && e.key === "1") gradeCard(false);
+      else if (F.flipped && e.key === "2") gradeCard(true);
+      return;
+    }
+    if (!Q.answered && /^[1-4]$/.test(e.key)) { const b = document.querySelectorAll(".opt")[+e.key - 1]; if (b) b.click(); }
+    else if (Q.answered && e.key === "Enter" && document.activeElement.id !== "nextQ") nextQuestion();
+  });
+  nextQuestion();
+}
+
+/* ---------- Switching language redraws everything in place ---------- */
+function setLang(l) {
+  if (l === LANG) return;
+  LANG = l;
+  try { localStorage.setItem(LANG_KEY, l); } catch (_) {}
+  const sc = $("#scroller"), left = sc.scrollLeft;
+  applyStatic();
+  renderLegend();
+  buildTimeline();
+  sc.scrollLeft = left;
+  const hy = $("#hyToggle"); $("#track").classList.toggle("dim", hy.checked);
+  select(selected, false, selectedEv);
+  $("#searchResults").hidden = true;
+  renderPeriodSelect();
+  if (Q.mode === "flash") renderFlash();
+  else if (Q.current) { renderQuestion(); if (Q.answered) showAnswer(Q.picked, false); }
+  updateStats();
+}
+document.querySelectorAll("#langSeg button").forEach(b => b.onclick = () => setLang(b.dataset.lang));
+
+/* ---------- Tabs ---------- */
+function showTab(which) {
+  const quiz = which === "quiz";
+  $("#view-quiz").hidden = !quiz;
+  $("#view-timeline").hidden = quiz;
+  $("#tab-quiz").setAttribute("aria-selected", quiz);
+  $("#tab-timeline").setAttribute("aria-selected", !quiz);
+  try { if (location.hash !== "#" + which) history.replaceState(null, "", "#" + which); } catch (_) {}
+  if (!quiz) scrollToYear(byNum(selected).s - 4);
+}
+$("#tab-timeline").onclick = () => showTab("timeline");
+$("#tab-quiz").onclick = () => showTab("quiz");
+window.addEventListener("hashchange", () => showTab(location.hash === "#quiz" ? "quiz" : "timeline"));
+
+async function loadJSON(url) {
+  try { const r = await fetch(url); return r.ok ? await r.json() : null; } catch (_) { return null; }
+}
+async function boot() {
+  // pictures and Chinese are optional; the page works in English without them
+  const [imgs, zh] = await Promise.all([loadJSON("images.json"), loadJSON("zh.json")]);
+  if (Array.isArray(imgs)) imgs.forEach(i => { IMAGES[i.id] = i; });
+  if (zh && zh.p) ZH = zh;
+  applyStatic();
+  buildControls();
+  buildTimeline();
+  initTimeline();
+  buildSearch();
+  buildQuiz();
+  select(16, false);
+  showTab(location.hash === "#quiz" ? "quiz" : "timeline");
+}
+boot();
+</script>
+
+</body>
+</html>
